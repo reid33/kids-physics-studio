@@ -1,0 +1,20 @@
+{
+  "name": "小小物理实验台",
+  "short_name": "物理实验台",
+  "lang": "zh-CN",
+  "description": "先猜一猜，再亲手试一试。用小车、碰撞球和牛顿摆探索力与运动。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#F6F2EA",
+  "theme_color": "#F6F2EA",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23f6f2ea'/%3E%3Cpath d='M85 370H427' stroke='%23815732' stroke-width='36' stroke-linecap='round'/%3E%3Ccircle cx='177' cy='257' r='79' fill='%233f84ab'/%3E%3Ccircle cx='335' cy='257' r='79' fill='%23d5694b'/%3E%3Cpath d='M137 224l20 -12M295 224l20 -12M256 166V116M217 174l-21 -35M295 174l21 -35' stroke='%23ffe39d' stroke-width='19' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

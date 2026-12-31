@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>为什么同样用力，轻车跑得更快？ · 互动物理课</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- 顶部极简导航栏：标题 + 一键视图切换 + 家长深度原理入口 -->
+    <header class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="../../index.html">← 目录</a>
+        <span class="lesson-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polygon points="15.5,8.5 13.3,13.3 8.5,15.5 10.7,10.7" fill="currentColor" stroke="none"></polygon>
+          </svg>
+        </span>
+        <h1 class="lesson-title">为什么同样用力，轻车跑得更快？</h1>
+      </div>
+
+      <div class="top-right-group">
+        <nav class="view-toggles" aria-label="实验显示选项">
+          <button type="button" class="toggle-pill" id="btnToggleForce" data-kind="force" aria-pressed="false">
+            <span class="pill-check" aria-hidden="true"></span>
+            <span>显示受力</span>
+          </button>
+          <button type="button" class="toggle-pill" id="btnToggleVelocity" data-kind="velocity" aria-pressed="false">
+            <span class="pill-check" aria-hidden="true"></span>
+            <span>显示速度</span>
+          </button>
+          <button type="button" class="toggle-pill" id="btnToggleChart" data-kind="chart" aria-pressed="false">
+            <span class="pill-check" aria-hidden="true"></span>
+            <span>显示图表</span>
+          </button>
+          <button type="button" class="toggle-pill" id="btnToggleFriction" data-kind="friction" aria-pressed="false">
+            <span class="pill-check" aria-hidden="true"></span>
+            <span>加入摩擦</span>
+          </button>
+        </nav>
+
+        <button type="button" class="parent-guide-btn" id="btnParentGuide" aria-expanded="false">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 4.8A2.3 2.3 0 0 1 5.8 2.5H10v14H5.8a2.3 2.3 0 0 0-2.3 2.3z"></path>
+            <path d="M16.5 4.8A2.3 2.3 0 0 0 14.2 2.5H10v14h4.2a2.3 2.3 0 0 1 2.3 2.3z"></path>
+          </svg>
+          <span>家长原理</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主实验舞台：暖色绘本工作室背景 + 蜂蜜橡木实验台 -->
+    <main class="lab-stage" id="labStage">
+      <div class="studio-wall" aria-hidden="true">
+        <div class="sunlight-beam"></div>
+      </div>
+      <div class="oak-tabletop" aria-hidden="true">
+        <div class="table-sun-sheen"></div>
+      </div>
+      <div class="oak-table-edge" aria-hidden="true"></div>
+
+      <!-- 轻量课程探索引导条（位于上方象牙白墙面区，随时可收起进入纯自由实验） -->
+      <section class="lesson-banner" id="lessonBanner" aria-label="课程探究引导">
+        <div class="lesson-tabs-row">
+          <div class="timer-chip compact" id="timerChip" aria-live="polite">
+            <span class="timer-dot" id="timerDot"></span>
+            <span class="timer-value" id="timerValue">0.00 s</span>
+            <span class="speed-badge hidden" id="slowBadge">0.5×</span>
+          </div>
+
+          <div class="step-tabs" id="stepTabs" role="tablist" aria-label="五步探索流程"></div>
+
+          <button type="button" class="collapse-guide-btn" id="btnCollapseGuide" aria-expanded="true">
+            <span id="collapseGuideText">收起引导</span>
+          </button>
+        </div>
+
+        <div class="lesson-card-body" id="lessonCardBody">
+          <div class="lesson-text-col">
+            <div class="lesson-headline-row">
+              <strong class="lesson-headline" id="lessonHeadline"></strong>
+              <div class="formula-chips hidden" id="formulaChips">
+                <span class="f-chip">2N ÷ 1kg = <b>2</b></span>
+                <span class="f-chip">4N ÷ 1kg = <b>4</b></span>
+                <span class="f-chip">2N ÷ 2kg = <b>1</b></span>
+                <span class="f-chip accent">F = m × a</span>
+              </div>
+            </div>
+            <p class="lesson-prompt" id="lessonPrompt"></p>
+            <p class="lesson-feedback hidden" id="lessonFeedback" aria-live="polite"></p>
+          </div>
+
+          <div class="lesson-action-col" id="lessonActionCol">
+            <!-- 步骤 1 预测按钮组 -->
+            <div class="predict-group hidden" id="predictGroup" role="group" aria-label="预测结果">
+              <button type="button" class="predict-btn" data-predict="blue">蓝车先到</button>
+              <button type="button" class="predict-btn" data-predict="same">一样快</button>
+              <button type="button" class="predict-btn" data-predict="coral">橙车先到</button>
+            </div>
+
+            <!-- 步骤专属快捷动作（如“跑 1 秒停下细看”） -->
+            <button type="button" class="step-action-btn hidden" id="btnStepAction"></button>
+
+            <!-- 温和下一步按钮 -->
+            <button type="button" class="next-step-btn" id="btnNextStep">下一步 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 进阶摩擦假设说明条（仅开启“加入摩擦”时浮现） -->
+      <div class="friction-bar hidden" id="frictionBar">
+        <div class="friction-surface-pills" role="group" aria-label="轨道表面材质">
+          <button type="button" class="surface-pill active" data-surface="wood">实木 μs=0.20 / μk=0.15</button>
+          <button type="button" class="surface-pill" data-surface="sandpaper">细砂 μs=0.35 / μk=0.28</button>
+        </div>
+        <div class="friction-note" id="frictionNote">
+          静摩擦：推力 ≤ μs·m·g 时静止；滑动后阻力 f = μk·m·g（g = 9.8 m/s²）
+        </div>
+      </div>
+
+      <!-- 核心 SVG 精密实验台（1280×560 逻辑视口，等比铺满，高保真 2.5D 光影材质） -->
+      <div class="bench-svg-wrap" id="benchSvgWrap">
+        <svg id="labSvg" class="lab-svg" viewBox="0 0 1280 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="双轨小车动力学实验台">
+          <defs>
+            <linearGradient id="aluDeckGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ECEBE7" />
+              <stop offset="18%" stop-color="#D7D8D6" />
+              <stop offset="52%" stop-color="#E4E5E2" />
+              <stop offset="86%" stop-color="#C8C9C6" />
+              <stop offset="100%" stop-color="#B5B6B2" />
+            </linearGradient>
+
+            <linearGradient id="woodTrackGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#D8B384" />
+              <stop offset="50%" stop-color="#C89B67" />
+              <stop offset="100%" stop-color="#B1814E" />
+            </linearGradient>
+
+            <linearGradient id="sandTrackGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#9B8E7E" />
+              <stop offset="50%" stop-color="#877A6B" />
+              <stop offset="100%" stop-color="#706457" />
+            </linearGradient>
+
+            <linearGradient id="rulerLipGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#DFDCD5" />
+              <stop offset="100%" stop-color="#C6C1B7" />
+            </linearGradient>
+
+            <linearGradient id="walnutGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8B5E3C" />
+              <stop offset="55%" stop-color="#6B4428" />
+              <stop offset="100%" stop-color="#4F301A" />
+            </linearGradient>
+            <linearGradient id="walnutTrayGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#58371F" />
+              <stop offset="35%" stop-color="#764C2E" />
+              <stop offset="100%" stop-color="#8E613E" />
+            </linearGradient>
+
+            <linearGradient id="brassCylGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#7D6129" />
+              <stop offset="22%" stop-color="#CFA957" />
+              <stop offset="44%" stop-color="#F6E2A1" />
+              <stop offset="68%" stop-color="#BE9541" />
+              <stop offset="90%" stop-color="#8D6C2D" />
+              <stop offset="100%" stop-color="#6A4F1E" />
+            </linearGradient>
+            <linearGradient id="brassTopGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#F9E9B4" />
+              <stop offset="50%" stop-color="#D4AE59" />
+              <stop offset="100%" stop-color="#9A7630" />
+            </linearGradient>
+            <linearGradient id="brassHorizGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F3DD9A" />
+              <stop offset="32%" stop-color="#CFA753" />
+              <stop offset="72%" stop-color="#9A752E" />
+              <stop offset="100%" stop-color="#6D501C" />
+            </linearGradient>
+
+            <linearGradient id="steelRodGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F4F6F8" />
+              <stop offset="35%" stop-color="#B8C0C8" />
+              <stop offset="75%" stop-color="#7C858F" />
+              <stop offset="100%" stop-color="#A3ACB5" />
+            </linearGradient>
+
+            <linearGradient id="blueCartTop" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#72B4D6" />
+              <stop offset="100%" stop-color="#4C8EB5" />
+            </linearGradient>
+            <linearGradient id="blueCartFront" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5397BD" />
+              <stop offset="60%" stop-color="#3C7A9E" />
+              <stop offset="100%" stop-color="#2D607E" />
+            </linearGradient>
+
+            <linearGradient id="coralCartTop" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F39B7E" />
+              <stop offset="100%" stop-color="#DC7455" />
+            </linearGradient>
+            <linearGradient id="coralCartFront" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#E37C5E" />
+              <stop offset="60%" stop-color="#C85E42" />
+              <stop offset="100%" stop-color="#A3462E" />
+            </linearGradient>
+
+            <radialGradient id="tireGrad" cx="42%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="#4C5056" />
+              <stop offset="65%" stop-color="#2B2E33" />
+              <stop offset="100%" stop-color="#191B1F" />
+            </radialGradient>
+            <radialGradient id="hubGrad" cx="38%" cy="32%" r="65%">
+              <stop offset="0%" stop-color="#E2E5E9" />
+              <stop offset="55%" stop-color="#9BA2AA" />
+              <stop offset="100%" stop-color="#5C636B" />
+            </radialGradient>
+
+            <pattern id="sandGrainPat" width="12" height="12" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="3" r="0.8" fill="rgba(45,35,25,0.28)" />
+              <circle cx="8" cy="2" r="0.6" fill="rgba(255,245,230,0.22)" />
+              <circle cx="5" cy="8" r="0.9" fill="rgba(45,35,25,0.24)" />
+              <circle cx="10" cy="10" r="0.7" fill="rgba(255,245,230,0.20)" />
+            </pattern>
+
+            <filter id="softShadow" x="-15%" y="-15%" width="135%" height="150%">
+              <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#4A2E14" flood-opacity="0.24" />
+            </filter>
+            <filter id="cartShadow" x="-20%" y="-20%" width="140%" height="160%">
+              <feDropShadow dx="2" dy="6" stdDeviation="4" flood-color="#2B1A0B" flood-opacity="0.28" />
+            </filter>
+            <filter id="weightShadow" x="-25%" y="-25%" width="150%" height="160%">
+              <feDropShadow dx="2" dy="4" stdDeviation="2.5" flood-color="#2D1B0B" flood-opacity="0.32" />
+            </filter>
+          </defs>
+
+          <g id="trackGroupA" class="track-group"></g>
+          <g id="trackGroupB" class="track-group"></g>
+          <g id="ghostLayerA"></g>
+          <g id="ghostLayerB"></g>
+          <g id="pusherLayerA"></g>
+          <g id="pusherLayerB"></g>
+          <g id="cartLayerA" class="cart-interactive" data-cart="A"></g>
+          <g id="cartLayerB" class="cart-interactive" data-cart="B"></g>
+          <g id="overlayLayerA"></g>
+          <g id="overlayLayerB"></g>
+
+          <!-- 左下角胡桃木砝码托盘 -->
+          <g id="weightTrayGroup" transform="translate(52, 434)">
+            <rect x="0" y="10" width="232" height="92" rx="14" fill="rgba(58,34,14,0.22)" filter="url(#softShadow)" />
+            <rect x="0" y="4" width="232" height="90" rx="14" fill="url(#walnutGrad)" stroke="#4A2D18" stroke-width="1.2" />
+            <rect x="9" y="12" width="214" height="72" rx="9" fill="url(#walnutTrayGrad)" stroke="rgba(255,230,195,0.16)" stroke-width="1" />
+            <text x="116" y="114" text-anchor="middle" class="tray-hint-text">拖动黄铜砝码放入小车（或点按增减）</text>
+            <g id="trayWeightsLayer"></g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 可一键展开的精致 v-t 图表浮层（默认关闭） -->
+      <aside class="chart-drawer hidden" id="chartDrawer" aria-label="速度与时间变化图表">
+        <div class="chart-header">
+          <div class="chart-title-wrap">
+            <h2 class="chart-title">速度随时间变化（v–t）</h2>
+            <span class="chart-subtitle">斜线越陡，每秒提速（加速度）越快</span>
+          </div>
+          <button type="button" class="chart-close" id="btnCloseChart" aria-label="收起图表">×</button>
+        </div>
+        <svg id="vtChartSvg" class="vt-chart-svg" viewBox="0 0 380 185"></svg>
+        <div class="chart-metrics" id="chartMetrics">
+          <div class="metric-card blue">
+            <div class="metric-head">
+              <span class="swatch"></span>
+              <span id="metricLabelA">蓝车 · 1 kg</span>
+            </div>
+            <div class="metric-values">
+              <span>a = <strong id="metricAccA">2.00</strong> m/s²</span>
+              <span>v = <strong id="metricVelA">0.00</strong> m/s</span>
+            </div>
+          </div>
+          <div class="metric-card coral">
+            <div class="metric-head">
+              <span class="swatch"></span>
+              <span id="metricLabelB">橙车 · 2 kg</span>
+            </div>
+            <div class="metric-values">
+              <span>a = <strong id="metricAccB">1.00</strong> m/s²</span>
+              <span>v = <strong id="metricVelB">0.00</strong> m/s</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 家长深度原理可展开抽屉 -->
+      <div class="parent-scrim hidden" id="parentScrim"></div>
+      <aside class="parent-drawer hidden" id="parentDrawer" aria-label="家长教学指导与深度原理">
+        <div class="parent-drawer-header">
+          <div>
+            <span class="parent-kicker">家长伴学参考</span>
+            <h2 class="parent-drawer-title" id="parentStepTitle">深度原理与引导建议</h2>
+          </div>
+          <button type="button" class="chart-close" id="btnCloseParent" aria-label="关闭家长原理">×</button>
+        </div>
+        <div class="parent-drawer-content" id="parentDrawerContent"></div>
+      </aside>
+
+      <!-- 拖拽中的黄铜砝码幽灵层 -->
+      <div class="drag-ghost hidden" id="dragGhost" aria-hidden="true"></div>
+    </main>
+
+    <!-- 底部悬浮磨砂控制台 -->
+    <footer class="bottom-dock-wrap">
+      <div class="bottom-dock">
+        <div class="force-controls" id="forceControls">
+          <div class="force-stepper" id="syncForceStepper">
+            <button type="button" class="step-btn" id="btnForceSyncMinus" aria-label="减小推力">−</button>
+            <div class="force-readout">
+              <span class="force-prefix">推力</span>
+              <strong class="force-num" id="syncForceVal">2 N</strong>
+            </div>
+            <button type="button" class="step-btn" id="btnForceSyncPlus" aria-label="增大推力">+</button>
+          </div>
+
+          <div class="dual-force-steppers hidden" id="dualForceSteppers">
+            <div class="mini-stepper blue">
+              <span class="mini-dot"></span>
+              <button type="button" class="step-btn small" id="btnForceAMinus" aria-label="减小蓝车推力">−</button>
+              <span class="mini-val" id="forceAVal">2 N</span>
+              <button type="button" class="step-btn small" id="btnForceAPlus" aria-label="增大蓝车推力">+</button>
+            </div>
+            <div class="mini-stepper coral">
+              <span class="mini-dot"></span>
+              <button type="button" class="step-btn small" id="btnForceBMinus" aria-label="减小橙车推力">−</button>
+              <span class="mini-val" id="forceBVal">2 N</span>
+              <button type="button" class="step-btn small" id="btnForceBPlus" aria-label="增大橙车推力">+</button>
+            </div>
+          </div>
+
+          <button type="button" class="sync-lock-btn active" id="btnSyncForce" aria-pressed="true" title="切换两车使用相同推力或分别调节推力">
+            <svg class="lock-icon" viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="8" width="10" height="7" rx="2"></rect>
+              <path id="lockShackle" d="M6.5 8V5.8a2.5 2.5 0 0 1 5 0V8"></path>
+            </svg>
+            <span id="syncLockLabel">同样用力</span>
+          </button>
+        </div>
+
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <div class="playback-controls">
+          <button type="button" class="primary-play-btn" id="btnPlayPause">
+            <svg class="play-icon" id="playIconSvg" viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M6 4.2l10.2 5.8L6 15.8z"></path>
+            </svg>
+            <span id="playBtnText">开始</span>
+          </button>
+
+          <button type="button" class="dock-btn" id="btnSlowMo" aria-pressed="false">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="4.5" x2="5" y2="15.5"></line>
+              <polygon points="8.5,5 16.5,10 8.5,15" fill="currentColor" stroke="none"></polygon>
+            </svg>
+            <span id="slowBtnText">慢放</span>
+          </button>
+
+          <button type="button" class="dock-btn" id="btnReset">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.8 10a5.2 5.2 0 1 0 1.4-3.6L4 8.5"></path>
+              <polyline points="4,4.3 4,8.5 8.2,8.5"></polyline>
+            </svg>
+            <span>重置</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./physics.js"></script>
+  <script src="../../shared/woodTexture.js"></script>
+  <script src="./lesson.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if (location.protocol !== 'file:') {
+      Promise.resolve().then(() => navigator.serviceWorker?.register('../../sw.js')).catch(() => {});
+    }
+  </script>
+</body>
+</html>

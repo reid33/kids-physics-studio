@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#F6F2EA">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="小小物理实验台">
+  <title>小小物理实验台</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./home.css">
+</head>
+<body>
+  <svg class="materials" width="0" height="0" aria-hidden="true">
+    <defs>
+      <linearGradient id="brass">
+        <stop stop-color="#77521d"/><stop offset=".18" stop-color="#dcb358"/><stop offset=".33" stop-color="#fff2b4"/><stop offset=".58" stop-color="#d8ad54"/><stop offset=".88" stop-color="#896322"/><stop offset="1" stop-color="#cc9e45"/>
+      </linearGradient>
+      <linearGradient id="tube" href="#brass" x2="0" y2="1"/>
+      <linearGradient id="wood" x2="0" y2="1">
+        <stop stop-color="#daa773"/><stop offset=".17" stop-color="#985c32"/><stop offset=".7" stop-color="#754428"/><stop offset="1" stop-color="#482916"/>
+      </linearGradient>
+      <linearGradient id="aluminum" x2="0" y2="1">
+        <stop stop-color="white"/><stop offset=".3" stop-color="#a8afb3"/><stop offset=".36" stop-color="#fafaf9"/><stop offset=".9" stop-color="#c3c3bc"/><stop offset="1" stop-color="#81857d"/>
+      </linearGradient>
+      <linearGradient id="blueCart" x2="0" y2="1">
+        <stop stop-color="#79bedf"/><stop offset=".28" stop-color="#4f9bc3"/><stop offset=".9" stop-color="#31678b"/><stop offset="1" stop-color="#204b68"/>
+      </linearGradient>
+      <linearGradient id="redCart" x2="0" y2="1">
+        <stop stop-color="#ffb393"/><stop offset=".35" stop-color="#e67c59"/><stop offset=".85" stop-color="#ba5034"/><stop offset="1" stop-color="#903420"/>
+      </linearGradient>
+      <radialGradient id="sky" cx="30%" cy="21%" r="82%">
+        <stop stop-color="#f4ffff"/><stop offset=".17" stop-color="#96dbf7"/><stop offset=".33" stop-color="#5daed9"/><stop offset=".58" stop-color="#3f84ab"/><stop offset=".84" stop-color="#164b73"/><stop offset="1" stop-color="#578fae"/>
+      </radialGradient>
+      <radialGradient id="clay" cx="30%" cy="21%" r="82%">
+        <stop stop-color="#fff9e3"/><stop offset=".17" stop-color="#ffbf91"/><stop offset=".34" stop-color="#f99067"/><stop offset=".55" stop-color="#d5694b"/><stop offset=".84" stop-color="#9b3721"/><stop offset="1" stop-color="#db8155"/>
+      </radialGradient>
+      <radialGradient id="chrome" cx="35%" cy="20%" r="81%">
+        <stop stop-color="white"/><stop offset=".52" stop-color="#90adbf"/><stop offset=".64" stop-color="#30495e"/><stop offset=".82" stop-color="#bfccd2"/><stop offset="1" stop-color="#172c39"/>
+      </radialGradient>
+      <radialGradient id="shade">
+        <stop stop-color="#3a210b" stop-opacity=".65"/><stop offset="1" stop-color="#482a10" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="sun"><stop stop-color="#fff"/><stop offset=".3" stop-color="#fff7ad"/><stop offset="1" stop-color="#ffda63" stop-opacity="0"/></radialGradient>
+      <filter id="lift" x="-30%" y="-30%" width="160%" height="190%">
+        <feDropShadow dx="2" dy="5" stdDeviation="3" flood-color="#48290a" flood-opacity=".28"/>
+      </filter>
+      <pattern id="marks" width="40" height="10" patternUnits="userSpaceOnUse">
+        <path d="M0 0V8M10 0V3M20 0V5M30 0V3" stroke="#554e47" stroke-width="1.3"/>
+      </pattern>
+      <g id="rail">
+        <ellipse cx="270" cy="20" rx="266" ry="12" fill="url(#shade)"/>
+        <rect x="18" y="-3" width="504" height="22" rx="3" fill="url(#wood)" stroke="#745335"/>
+        <rect x="22" y="-5" width="496" height="20" fill="url(#aluminum)" stroke="#90918e"/>
+        <rect x="35" width="470" height="9" fill="url(#marks)"/>
+        <path d="M30 -3H510" stroke="#7c858d"/>
+        <rect x="15" y="-6" width="22" height="25" rx="4" fill="url(#wood)" stroke="#654027"/>
+        <rect x="503" y="-6" width="22" height="25" rx="4" fill="url(#wood)" stroke="#654027"/>
+        <circle cx="26" cy="6" r="4" fill="url(#brass)"/><circle cx="514" cy="6" r="4" fill="url(#brass)"/>
+        <rect x="489" y="-29" width="13" height="27" rx="2" fill="url(#brass)" stroke="#79521e"/><rect x="485" y="-26" width="6" height="16" rx="2" fill="#383739"/>
+      </g>
+      <g id="wheel">
+        <circle r="14" fill="#292e35" stroke="#181c20"/><circle r="10" fill="#474c53" stroke="#8c989e" stroke-width="2"/>
+        <path d="M-10 0H10M-5 -9L5 9M5 -9L-5 9" stroke="#d3d8dd" stroke-width="2"/>
+        <circle r="4.5" fill="url(#aluminum)" stroke="#5e6970"/>
+      </g>
+      <g id="cart" filter="url(#lift)">
+        <ellipse cy="-2" rx="86" ry="6" fill="url(#shade)"/>
+        <rect x="-153" y="-41" width="91" height="9" rx="4" fill="url(#aluminum)" stroke="#818686"/>
+        <rect x="-146" y="-50" width="64" height="26" rx="5" fill="url(#tube)" stroke="#8a6326"/>
+        <rect x="-138" y="-45" width="48" height="16" rx="4" fill="#f4efdc" stroke="#99743a"/>
+        <path d="M-135 -37l4 -5 6 10 6 -10 6 10 6 -10 6 10 6 -5" fill="none" stroke="#54595e" stroke-width="2"/>
+        <path d="M-68 -48L-58 -58H58L68 -48V-37H-68Z" stroke-width="1.3"/>
+        <path d="M-54 -49L-48 -55H48L54 -49Z" fill="url(#wood)" stroke="none"/>
+        <rect x="-68" y="-49" width="136" height="36" rx="7" stroke-width="1.4"/>
+        <path d="M-62 -47H62" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+        <rect x="-27" y="-43" width="54" height="21" rx="10" fill="#fffcf4" stroke-opacity=".6"/>
+        <g stroke="none"><use href="#wheel" x="-42" y="-16"/><use href="#wheel" x="42" y="-16"/></g>
+      </g>
+      <g id="weight">
+        <path d="M-20 -26V-4Q0 4 20 -4V-26Z" fill="url(#brass)" stroke="#79571e"/>
+        <ellipse cy="-26" rx="20" ry="5" fill="url(#tube)" stroke="#8c6422"/>
+        <rect x="-6" y="-34" width="12" height="9" fill="url(#brass)"/><rect x="-10" y="-40" width="20" height="8" rx="4" fill="url(#brass)" stroke="#926f2b"/>
+      </g>
+      <g id="glass">
+        <path d="M-48 -4A49 49 0 0 1 42 -22Q19 -34 -8 -13Q-30 5 -48 -4" fill="white" opacity=".19"/>
+        <path d="M-34 -27Q-30 -34 -21 -39L-24 -30L-36 -22ZM-19 -40Q-10 -44 -3 -44L-7 -37L-22 -31Z" fill="white"/>
+        <circle cx="-36" cy="-16" r="3" fill="white" opacity=".74"/>
+        <path d="M-44 3A46 46 0 0 0 43 14Q36 38 7 42Q-30 41 -44 3" fill="#ffdaa1" opacity=".4"/>
+      </g>
+      <g id="skid">
+        <ellipse cx="10" rx="84" ry="10" fill="url(#shade)"/>
+        <rect x="-38" y="-13" width="76" height="11" rx="4" fill="#353739"/>
+        <rect x="-45" y="-21" width="90" height="15" rx="4" fill="url(#aluminum)" stroke="#5f6468"/>
+        <rect x="-35" y="-27" width="70" height="16" rx="7" fill="url(#tube)" stroke="#785322"/>
+      </g>
+    </defs>
+  </svg>
+  <main>
+    <header>
+      <div class="chapter"><span></span>力 与 运 动<span></span></div>
+      <h1>小小物理实验台</h1>
+      <p>先猜一猜，再亲手试一试。</p>
+    </header>
+    <section class="lessons" aria-label="开始实验"></section>
+    <section class="coming" aria-labelledby="comingTitle" hidden>
+      <h2 id="comingTitle">接下来的实验</h2>
+      <ol></ol>
+    </section>
+    <template id="lessonCard">
+      <a class="lesson">
+        <div class="copy">
+          <div class="topic"></div>
+          <h2></h2>
+          <div class="open">开始实验 <span>→</span></div>
+        </div>
+      </a>
+    </template>
+    <template id="previewCard">
+      <li><div><small><span class="badge">准备中</span></small></div></li>
+    </template>
+    <template data-lesson-art="01-fma">
+        <div class="picture">
+          <svg viewBox="0 0 540 226" aria-hidden="true">
+            <use href="#rail" y="78"/>
+            <use href="#cart" x="352" y="78" fill="url(#blueCart)" stroke="#254e67"/>
+            <text x="352" y="51" fill="#255772">1 kg</text>
+            <use href="#rail" y="195"/>
+            <use href="#cart" x="210" y="195" fill="url(#redCart)" stroke="#923d26"/>
+            <use href="#weight" x="210" y="146"/>
+            <text x="210" y="168" fill="#983d27">2 kg</text>
+            <path d="M428 45h48m-9 -7 9 7-9 7M285 162h48m-9 -7 9 7-9 7" fill="none" stroke="#28846d" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+          </svg>
+        </div>
+    </template>
+    <template data-lesson-art="02-collision">
+        <div class="picture">
+          <svg viewBox="0 0 540 226" aria-hidden="true">
+            <use href="#rail" y="178"/>
+            <g filter="url(#lift)">
+              <rect x="25" y="152" width="116" height="23" rx="5" fill="url(#wood)" stroke="#734521"/>
+              <rect x="33" y="96" width="19" height="61" rx="4" fill="url(#brass)" stroke="#775623"/>
+              <rect x="117" y="94" width="17" height="63" rx="5" fill="url(#brass)" stroke="#775623"/>
+              <rect x="28" y="111" width="124" height="11" rx="2" fill="url(#aluminum)" stroke="#68686a"/>
+              <path d="M46 115Q50 81 56 115T66 115T76 115T86 115T96 115T106 115T116 115" stroke="#79531c" stroke-width="7" fill="none"/>
+              <path d="M46 115Q50 81 56 115T66 115T76 115T86 115T96 115T106 115T116 115" stroke="url(#tube)" stroke-width="5" fill="none"/>
+            </g>
+            <use href="#skid" x="209" y="176"/><use href="#skid" x="332" y="176"/>
+            <g transform="translate(209 97) scale(1.14)"><circle r="50" fill="url(#sky)" stroke="#275d80"/><use href="#glass"/></g>
+            <g transform="translate(332 97) scale(1.32)"><circle r="50" fill="url(#clay)" stroke="#a74d2e"/><use href="#glass"/></g>
+            <path d="M266 46V22M250 51L242 36M281 51L289 36" stroke="#d79f32" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="266" cy="97" r="36" fill="url(#sun)"/>
+            <path d="M266 69L270 92L286 97L270 101L266 125L262 102L246 97L262 92Z" fill="#fffdf3"/>
+          </svg>
+        </div>
+    </template>
+    <template data-preview-art="3">
+          <svg viewBox="0 0 90 72" aria-hidden="true">
+            <path d="M10 25V60M24 27V60M65 44V60M80 36V60" stroke="#90612d" stroke-width="3"/>
+            <rect x="4" y="57" width="82" height="7" rx="3" fill="url(#wood)"/>
+            <path d="M4 26Q20 13 34 37T64 43Q75 30 86 37" fill="none" stroke="#574634" stroke-width="6"/>
+            <path d="M4 25Q20 12 34 36T64 42Q75 29 86 36" fill="none" stroke="url(#tube)" stroke-width="4"/>
+            <g transform="translate(24 18) rotate(28)">
+              <rect x="-12" y="-10" width="24" height="12" rx="4" fill="url(#redCart)" stroke="#993e26"/>
+              <use href="#wheel" transform="translate(-7 3) scale(.27)"/><use href="#wheel" transform="translate(7 3) scale(.27)"/>
+            </g>
+          </svg>
+    </template>
+    <template data-preview-art="4">
+          <svg viewBox="0 0 90 72" aria-hidden="true">
+            <rect x="73" y="39" width="8" height="26" rx="2" fill="url(#brass)"/>
+            <g transform="rotate(-18 45 47)">
+              <rect x="3" y="44" width="84" height="11" rx="3" fill="url(#wood)"/>
+              <rect x="30" y="17" width="35" height="27" rx="4" fill="url(#blueCart)" stroke="#275877"/>
+              <path d="M9 41H27M16 36H26M19 31H26" stroke="#9e7952" stroke-width="2" stroke-linecap="round"/>
+            </g>
+          </svg>
+    </template>
+    <template data-preview-art="5">
+          <svg viewBox="0 0 90 72" aria-hidden="true">
+            <rect x="14" y="5" width="62" height="9" rx="3" fill="url(#wood)"/>
+            <rect x="40" y="8" width="10" height="10" rx="3" fill="url(#brass)"/>
+            <path d="M45 17Q23 19 45 21T45 25T45 29T45 33T45 37T45 41V46" fill="none" stroke="#765323" stroke-width="4.5"/>
+            <path d="M45 17Q23 19 45 21T45 25T45 29T45 33T45 37T45 41V46" fill="none" stroke="url(#brass)" stroke-width="2.8"/>
+            <use href="#weight" transform="translate(45 67) scale(.58)"/>
+            <path d="M68 46V22m-5 6 5 -6 5 6" fill="none" stroke="#28846d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+    </template>
+    <template data-preview-art="6">
+          <svg viewBox="0 0 90 72" aria-hidden="true">
+            <path d="M10 30A40 40 0 0 0 82 30" fill="none" stroke="#92734d" stroke-width="2" stroke-dasharray="4 3"/>
+            <path d="M46 12V52M46 12L72 42" fill="none" stroke="#69635a" stroke-width="2"/>
+            <circle cx="46" cy="52" r="10" fill="url(#chrome)" opacity=".42"/><circle cx="72" cy="42" r="11" fill="url(#chrome)"/>
+            <rect x="27" y="5" width="38" height="10" rx="3" fill="url(#wood)"/><circle cx="46" cy="11" r="4" fill="url(#brass)"/>
+          </svg>
+    </template>
+  </main>
+  <script src="./shared/woodTexture.js"></script>
+  <script src="./shared/catalog.js"></script>
+  <script>
+    if (location.protocol !== 'file:') {
+      Promise.resolve().then(() => navigator.serviceWorker?.register('./sw.js')).catch(() => {});
+    }
+    window.LabTextures?.applyProceduralTextures?.();
+    const catalog = window.LabCatalog;
+    // 即使目录脚本未缓存，也可从插图标识恢复已开放课程的入口。
+    const lessons = catalog?.lessons ?? Array.from(document.querySelectorAll('[data-lesson-art]'), art => {
+      const slug = art.dataset.lessonArt;
+      return { slug, number: parseInt(slug, 10), href: `./lessons/${slug}/index.html`, title: '动手做实验' };
+    });
+    const clone = selector => document.querySelector(selector)?.content.firstElementChild.cloneNode(true);
+    for (const { slug, number, href, topic, title } of lessons) {
+      const card = clone('#lessonCard');
+      const art = clone(`[data-lesson-art="${slug}"]`);
+      if (art) card.prepend(art);
+      card.href = href;
+      const line = card.querySelector('.topic');
+      line.append(`第 ${number} 课`);
+      if (topic) line.append(document.createElement('i'), topic);
+      card.querySelector('h2').textContent = title;
+      document.querySelector('.lessons').append(card);
+    }
+    const previews = catalog?.upcoming ?? [];
+    for (const { number, title } of previews) {
+      const card = clone('#previewCard');
+      const art = clone(`[data-preview-art="${number}"]`);
+      if (art) card.prepend(art);
+      card.value = number;
+      card.querySelector('small').prepend(`第 ${number} 课`);
+      card.querySelector('div').append(title);
+      document.querySelector('.coming ol').append(card);
+    }
+    document.querySelector('.coming').hidden = !previews.length;
+  </script>
+</body>
+</html>

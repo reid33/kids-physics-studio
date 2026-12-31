@@ -1,0 +1,515 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import vm from 'node:vm';
+import hints, { createState, rectAnchor, svgAnchor } from '../shared/hints.js';
+import { create as createPlayback } from '../shared/playback.js';
+import catalog from '../shared/catalog.js';
+import kernel from '../lessons/02-collision/physics.js';
+import lesson from '../lessons/02-collision/lesson.js';
+
+const root = new URL('../', import.meta.url);
+const read = path => readFileSync(new URL(path, root), 'utf8');
+const first = { mode: 'collision', stepId: 'predict', initial: lesson.STEPS[0].preset };
+const challenge = { ...first, stepId: 'challenge', initial: lesson.STEPS[4].preset };
+const cradle = { mode: 'cradle', count: 0, transfers: 0 };
+const make = (storage, slug = '02-collision') => createState({ slug, hints: lesson.HINTS, storage });
+
+test('LabHints 可作浏览器全局对象、CJS 默认导出和 ESM 命名导出', () => {
+  const window = {};
+  vm.runInNewContext(read('shared/hints.js'), { window });
+  assert.equal(typeof window.LabHints.create, 'function');
+  assert.equal(typeof window.LabHints.createState, 'function');
+  assert.equal(createRequire(import.meta.url)('../shared/hints.js'), hints);
+  assert.equal(createState, hints.createState);
+});
+
+test('单点聚焦：只选首个可用动作，触摸、拖动、播放、后台或家长抽屉均让位', () => {
+  const state = createState({ slug: 'demo', hints: [
+    { id: 'one', type: 'glow', label: '看这里' }, { id: 'two', type: 'tap', label: '点一下' }
+  ] });
+  assert.equal(state.getState(first).activeId, 'one');
+  for (const key of ['interacting', 'dragging', 'running', 'hidden', 'drawerOpen']) {
+    assert.equal(state.select({ ...first, [key]: true }), null);
+  }
+  assert.deepEqual(state.getState(first).completed, []);
+  state.complete('one');
+  assert.equal(state.getState(first).activeId, 'two');
+  state.complete('two');
+  assert.equal(state.getState(first).visible, false);
+});
+
+test('猜想、发射、砝码和挑战按实际实验状态依次出现；折叠后不指向隐藏按钮', () => {
+  const state = make();
+  for (const { label } of lesson.HINTS) assert.ok([...label].length >= 2 && [...label].length <= 4);
+  assert.equal(state.getState(first).label, '选个猜想');
+  assert.equal(state.select({ ...first, collapsed: true }), null);
+  assert.equal(state.select({ ...first, free: true }), null);
+  state.complete('predict');
+  assert.equal(state.getState({ ...first, prediction: 'stop' }).label, '点发射');
+  state.complete('launch');
+  assert.equal(state.select({ ...first, started: true }), null);
+  const weight = state.select({ ...first, started: true, observed: true });
+  assert.equal(weight.type, 'drag');
+  assert.equal(weight.glow, 'orange');
+  assert.equal(state.select({ ...first, stepId: 'mass', collapsed: true }), weight);
+  state.complete('weight');
+  assert.equal(state.select({ ...first, stepId: 'mass' }), null);
+  assert.equal(state.select(challenge).type, 'slide');
+  assert.equal(state.getState(challenge).label, '向左拉');
+  assert.equal(state.select({ ...challenge, initial: { ...challenge.initial, e: 0 } }), null);
+  state.complete('speed');
+  const adjusted = { ...challenge, initial: { ...challenge.initial, v1: 6 } };
+  assert.equal(state.getState(adjusted).label, '点发射');
+  state.complete('challengeLaunch');
+  assert.equal(state.select(adjusted), null);
+});
+
+test('按课持久化；关闭连静态提示一起隐藏，重新打开只重播当前模式', () => {
+  const data = new Map();
+  const storage = { getItem: k => data.get(k), setItem: (k, v) => data.set(k, v) };
+  const state = make(storage);
+  state.complete('predict');
+  assert.equal(state.getState(cradle).type, 'arc');
+  state.complete('swing');
+  assert.equal(state.select({ ...cradle, count: 1 }), null);
+  assert.equal(state.getState({ ...cradle, count: 1, transfers: 1 }).label, '拉2颗');
+  state.complete('pair');
+  assert.equal(make(storage).select(cradle), null);
+  assert.equal(make(storage).select(first), null);
+  assert.ok(data.has('hints:02-collision'));
+  assert.equal(make(storage, '03-energy').select(first).id, 'predict');
+  state.setEnabled(false, 'cradle');
+  const next = make(storage);
+  for (const ctx of [cradle, first, challenge]) {
+    assert.equal(next.getState(ctx).staticVisible, false);
+    assert.equal(next.select(ctx), null);
+  }
+  next.setEnabled(true, 'cradle');
+  assert.equal(next.select(cradle).id, 'swing');
+  assert.equal(next.select(first), null);
+  next.complete('swing');
+  assert.equal(next.select(cradle).id, 'pair');
+  assert.equal(make(storage).select(cradle), null);
+});
+
+test('隐私模式及损坏的存储记录降级为内存进度', () => {
+  const blocked = () => { throw Error('blocked'); };
+  for (const getItem of [blocked, () => '{']) {
+    const state = make({ getItem, setItem: blocked });
+    assert.equal(state.select(first).id, 'predict');
+    state.complete('predict');
+    assert.equal(state.select(first), null);
+  }
+});
+
+test('HTML 和 SVG 锚点统一为视口坐标，独立缩放、旋转、重绘时重新取值', () => {
+  const button = { getBoundingClientRect: () => ({ left: 10, top: 30, width: 80, height: 44 }) };
+  assert.deepEqual(rectAnchor(button), { x: 50, y: 52, width: 80, height: 44 });
+  let group = { getScreenCTM: () => ({ a: 0, b: 2, c: -2, d: 0, e: 300, f: 80 }) };
+  const anchor = () => svgAnchor(group, 20, 10, 15);
+  assert.deepEqual(anchor(), { x: 280, y: 120, width: 60, height: 60 });
+  group = { getScreenCTM: () => ({ a: .5, b: 0, c: 0, d: .5, e: 60, f: 10 }) };
+  assert.deepEqual(anchor(), { x: 70, y: 15, width: 15, height: 15 });
+  group = null;
+  assert.equal(anchor(), null);
+});
+
+test('播放截断长帧再慢放，后台自动停表，恢复时不补算后台时间', () => {
+  let frame, scale = .5, pauses = 0;
+  const host = {
+    requestAnimationFrame(fn) { frame = fn; return 1; }, cancelAnimationFrame() { frame = null; },
+    document: new EventTarget()
+  };
+  const deltas = [];
+  const player = createPlayback({ host, getScale: () => scale, advance: dt => deltas.push(dt), onHidden: () => pauses++ });
+  player.start();
+  frame(0);
+  frame(500);
+  scale = 1;
+  frame(520);
+  host.document.hidden = true;
+  host.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(pauses, 1);
+  host.document.hidden = false;
+  host.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(frame, null);
+  player.start();
+  frame(10000);
+  frame(10010);
+  assert.deepEqual(deltas, [.03, .02, .01]);
+  player.destroy();
+  assert.equal(frame, null);
+});
+
+// 只替代 DOM 的输入输出端口，用真实控制器验证教学开关和拖动事务。
+function mountLesson(withHints = false) {
+  const nodes = new Map();
+  function node(id) {
+    const attrs = new Map();
+    return {
+      id, dataset: {}, style: {}, children: [], classList: { toggle() {}, add() {}, remove() {} },
+      setAttribute: (key, value) => attrs.set(key, value), getAttribute: key => attrs.get(key), removeAttribute: key => attrs.delete(key),
+      toggleAttribute(key, value) { this[key] = value; },
+      append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; },
+      addEventListener(type, fn) { this[type] = fn; }, closest() { return this; },
+      createSVGPoint: () => ({ matrixTransform() { return this; } }),
+      getScreenCTM: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse() {} }),
+      getBoundingClientRect: () => ({ left: 20, top: 100, width: 100, height: 42 }),
+      querySelector: get, getTotalLength: () => 50, getPointAtLength: x => ({ x, y: 0 }),
+      setPointerCapture() {}, hasPointerCapture: () => false,
+      showModal() { this.open = true; }, close() { this.open = false; this.onclose(); }
+    };
+  }
+  function get(id) {
+    if (!nodes.has(id)) nodes.set(id, node(id));
+    return nodes.get(id);
+  }
+  const document = { getElementById: get, querySelector: get, createElement: () => node(), addEventListener() {},
+    body: { appendChild(layer) { nodes.set('layer', layer); } },
+    querySelectorAll: selector => selector === '[data-predict]' ? get('stepActions').children.filter(b => b.dataset.predict) : [] };
+  const window = { ...node(), document, CollisionKernel: kernel, CollisionLesson: lesson,
+    requestAnimationFrame: () => 1, cancelAnimationFrame() {} };
+  const env = vm.createContext({ window, document, clearInterval, performance, innerWidth: 1280,
+    getComputedStyle: () => ({ pointerEvents: 'none' }),
+    requestAnimationFrame: window.requestAnimationFrame, cancelAnimationFrame: window.cancelAnimationFrame });
+  if (withHints) vm.runInContext(read('shared/hints.js'), env);
+  for (const file of ['shared/playback.js', 'shared/lessonShell.js', 'lessons/02-collision/app.js']) {
+    vm.runInContext(read(file), env, { filename: file });
+  }
+  function pointer(type, target, x, y) {
+    const handler = type === 'pointerdown' ? get('labStage')[type] : window[type];
+    handler({ type, target, clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', button: 0, preventDefault() {} });
+  }
+  return { lab: window.__COLLISION_LAB__, get, pointer };
+}
+
+test('步骤 1：猜想只显示整组呼吸框，换行后仍覆盖全部选项，胶囊在下方居中', () => {
+  const { lab, get } = mountLesson(true);
+  const options = get('stepActions').children.filter(b => b.dataset.predict);
+  assert.equal(options.length, 3);
+  for (const wrapped of [false, true]) {
+    lab.setGuideCollapsed(true);
+    const positions = [[20, 100], [120, 100], wrapped ? [70, 152] : [220, 100]];
+    options.forEach((button, i) => {
+      const [left, top] = positions[i];
+      button.getBoundingClientRect = () => ({ left, top, width: 90, height: 42 });
+    });
+    lab.setGuideCollapsed(false);
+    assert.equal(lab.getHintState().type, 'glow');
+    assert.equal(get('layer').dataset.type, 'glow');
+    const ring = get('.hint-glow');
+    const [x, y, width, height] = ['x', 'y', 'width', 'height'].map(k => Number(ring.getAttribute(k)));
+    for (const [left, top] of positions) {
+      assert.ok(x < left && y < top && x + width > left + 90 && y + height > top + 42);
+    }
+    const label = get('span');
+    assert.equal(label.textContent, '选个猜想');
+    const [, cx, cy] = label.style.transform.match(/translate\(([\d.]+)px,([\d.]+)px\)/);
+    assert.equal(Number(cx), wrapped ? 115 : 165);
+    assert.ok(Number(cy) > y + height);
+  }
+});
+
+test('步骤 2：按演示路径拖 3 kg 到橙球，两个轻重预设下质量和半径均增大', () => {
+  for (const index of [0, 1]) {
+    const { lab, get, pointer } = mountLesson(true);
+    const weight = get('[data-weight-mass="3"]');
+    weight.dataset.weightMass = '3';
+    weight.ownerSVGElement = get('weights');
+    weight.getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 235, f: 440 });
+    get('ballB').getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 684, f: 136 });
+    lab.selectLessonStep(1);
+    get('stepActions').children[index].onclick();
+    assert.equal(lab.getHintState().activeId, 'weight');
+    const before = lab.getSnapshot().ballB;
+    const path = get('.hint-path').getAttribute('d');
+    const [x, y, endX, endY] = path.match(/-?[\d.]+/g).map(Number);
+    assert.equal(x, 235);
+    pointer('pointerdown', weight, x, y);
+    pointer('pointerup', weight, endX, endY);
+    const after = lab.getSnapshot().ballB;
+    assert.equal(after.mass, 3);
+    assert.ok(after.mass > before.mass && after.radius > before.radius);
+    assert.equal(lab.getHintState().activeId, null);
+  }
+});
+
+test('步骤 5：调速示范距离与答案无关，调高、调低、调到或越过目标均接力点发射', () => {
+  const { lab, get } = mountLesson(true);
+  lab.selectLessonStep(4);
+  const demo = get('.hint-path').getAttribute('d');
+  for (const v of [3, 5, 6, 7, 8, 0]) {
+    lab.setBallVelocity('A', v);
+    assert.ok(lab.getHintState().completed.includes('speed'));
+    assert.equal(lab.getHintState().activeId, 'challengeLaunch');
+    assert.equal(lab.getHintState().label, '点发射');
+    lab.setHintsEnabled(false);
+    lab.setHintsEnabled(true);
+    assert.equal(lab.getHintState().activeId, 'speed');
+    assert.equal(get('.hint-path').getAttribute('d'), demo);
+  }
+});
+
+test('步骤 5：步骤 1 的发射、调速不消耗挑战提示，调回预设后发射也只提示一次', () => {
+  const { lab, get } = mountLesson(true);
+  get('stepActions').children[0].onclick();
+  get('btnPlayPause').onclick();
+  assert.ok(lab.getHintState().completed.includes('launch'));
+  get('btnVelocityAPlus').onclick();
+  lab.selectLessonStep(4);
+  lab.setBallVelocity('A', 4);
+  lab.setBallVelocity('B', 1);
+  lab.setBallVelocity('B', 0);
+  assert.equal(lab.getHintState().activeId, 'speed');
+  get('btnVelocityAMinus').onclick();
+  assert.equal(lab.getHintState().activeId, 'challengeLaunch');
+  get('btnVelocityAPlus').onclick();
+  assert.equal(lab.getSnapshot().initial.v1, 4);
+  assert.equal(lab.getHintState().activeId, 'challengeLaunch');
+  get('btnPlayPause').onclick();
+  get('btnReset').onclick();
+  assert.ok(lab.getHintState().completed.includes('challengeLaunch'));
+  assert.equal(lab.getHintState().activeId, null);
+});
+
+test('步骤 5：只在发射器提交有效改速后完成 speed，轻触和拖回不计，左右拖均有效', () => {
+  for (const dx of [-12, 12]) {
+    const { lab, get, pointer } = mountLesson(true);
+    const launcher = get('launcher');
+    launcher.ownerSVGElement = get('labSvg');
+    lab.selectLessonStep(4);
+    pointer('pointerdown', launcher, 200, 100);
+    pointer('pointerup', launcher, 201, 100);
+    assert.equal(lab.getHintState().activeId, 'speed');
+    pointer('pointerdown', launcher, 200, 100);
+    pointer('pointermove', launcher, 176, 100);
+    pointer('pointerup', launcher, 200, 100);
+    assert.equal(lab.getHintState().activeId, 'speed');
+    pointer('pointerdown', launcher, 200, 100);
+    pointer('pointerup', launcher, 200 + dx, 100);
+    assert.ok(lab.getHintState().completed.includes('speed'));
+    assert.equal(lab.getHintState().activeId, 'challengeLaunch');
+  }
+});
+
+test('步骤 1：默认半速一键回常速，手动半速后仍能切到四分之一速', () => {
+  const { lab, get } = mountLesson();
+  const slow = get('btnSlowMo');
+  function clickAndCheck(expected) {
+    slow.onclick();
+    assert.equal(lab.getSnapshot().timeScale, expected);
+    assert.equal(slow.getAttribute('aria-pressed'), String(expected !== 1));
+    assert.equal(get('slowText').textContent, expected === 1 ? '慢放' : `${expected}×`);
+  }
+  assert.equal(lab.getSnapshot().timeScale, .5);
+  get('btnPlayPause').onclick();
+  for (const pace of [1, .5, .25, 1]) clickAndCheck(pace);
+  assert.ok(lab.getSnapshot().running);
+  lab.selectLessonStep(1);
+  for (const pace of [.5, .25, 1]) clickAndCheck(pace);
+  lab.selectLessonStep(0);
+  assert.equal(lab.getSnapshot().timeScale, .5);
+  clickAndCheck(1);
+});
+
+test('验收接口与真实引导联动：猜想、抽屉、发射、观察、关闭重播和牛顿摆', () => {
+  const { lab, get } = mountLesson(true);
+  const active = () => lab.getHintState().activeId;
+  assert.equal(active(), 'predict');
+  get('stepActions').children[1].onclick();
+  assert.equal(active(), 'launch');
+  assert.equal(get('layer').dataset.type, 'tap');
+  get('btnParentGuide').onclick();
+  assert.equal(active(), null);
+  get('btnCloseParent').onclick();
+  assert.equal(active(), 'launch');
+  get('btnPlayPause').onclick();
+  assert.equal(active(), null);
+  lab.stepExactSeconds(.7);
+  assert.equal(active(), 'weight');
+  assert.equal(get('layer').dataset.type, 'drag');
+  lab.setHintsEnabled(false);
+  lab.setGuideCollapsed(true);
+  lab.selectLessonStep(4);
+  assert.equal(active(), null);
+  lab.setHintsEnabled(true);
+  assert.equal(active(), 'speed');
+  assert.equal(get('layer').dataset.type, 'slide');
+  assert.equal(lab.getHintState().guideCollapsed, true);
+  lab.setBallVelocity('A', 6);
+  assert.equal(active(), 'challengeLaunch');
+  lab.toggleCradle(true);
+  assert.equal(active(), 'swing');
+  assert.equal(get('layer').dataset.type, 'arc');
+  lab.pullCradleBalls(1);
+  assert.equal(active(), null);
+  lab.stepExactSeconds(1);
+  assert.equal(active(), 'pair');
+  lab.pullCradleBalls(2);
+  lab.stepExactSeconds(1);
+  assert.equal(active(), null);
+  assert.match(get('transferLabel').textContent, /拉起 2 颗 → 另一边荡起 2 颗/);
+});
+
+test('教学栏双开关独立，缺少动效脚本仍可切换静态提示，换步骤恢复 1× 且不重置偏好', () => {
+  const { lab, get } = mountLesson();
+  assert.equal(lab.getSnapshot().timeScale, .5);
+  assert.equal(get('btnSlowMo').getAttribute('aria-pressed'), 'true');
+  assert.match(get('launcher').innerHTML, /向左拉/);
+  get('btnToggleHints').onclick();
+  assert.equal(get('trayHint').hidden, true);
+  assert.doesNotMatch(get('launcher').innerHTML, /向左拉/);
+  assert.equal(get('lessonBody').hidden, false);
+  get('btnCollapseGuide').onclick();
+  for (let i = 1; i < 5; i++) {
+    get('stepTabs').children[i].onclick();
+    assert.equal(lab.getSnapshot().timeScale, 1);
+    assert.equal(lab.getSnapshot().guideCollapsed, true);
+    assert.equal(lab.getHintState().enabled, false);
+    assert.equal(get('lessonBody').hidden, true);
+  }
+  lab.toggleCradle(true);
+  assert.equal(get('swingPath').innerHTML, '');
+  lab.setHintsEnabled(true);
+  assert.match(get('swingPath').innerHTML, /stroke-dasharray/);
+  assert.equal(get('lessonBody').hidden, true);
+  lab.setGuideCollapsed(false);
+  assert.equal(get('lessonBody').hidden, false);
+  assert.equal(get('btnToggleHints').getAttribute('aria-pressed'), 'true');
+  lab.selectLessonStep(0);
+  assert.equal(lab.getSnapshot().timeScale, .5);
+});
+
+test('声明式动作驱动猜想、下一步和迎面实验，家长抽屉打开即暂停', () => {
+  const { lab, get } = mountLesson();
+  const actions = get('stepActions');
+  actions.children[0].onclick();
+  assert.equal(lab.getSnapshot().prediction, 'stop');
+  get('btnPlayPause').onclick();
+  assert.ok(lab.getSnapshot().running);
+  get('btnParentGuide').onclick();
+  assert.ok(lab.getSnapshot().parentDrawerOpen);
+  assert.equal(lab.getSnapshot().running, false);
+  assert.equal(get('parentDrawerContent').children.length, 4 + lesson.THEORY.length);
+  get('btnCloseParent').onclick();
+  actions.children.at(-1).onclick();
+  assert.equal(lab.getSnapshot().stepIndex, 1);
+  lab.selectLessonStep(3);
+  actions.children[0].onclick();
+  assert.equal(lab.stepExactSeconds(1).collision.after.totalMomentum, 0);
+});
+
+test('发射器轻触、纵向移动、拖回原速度均完整保留已有碰撞与残影', () => {
+  const { lab, get, pointer } = mountLesson();
+  const before = lab.stepExactSeconds(.7);
+  assert.ok(before.collision && before.ghosts.length);
+  const launcher = get('launcher');
+  launcher.ownerSVGElement = get('labSvg');
+  for (const [dx, dy] of [[2, 1], [1, 18], [-36, 0]]) {
+    pointer('pointerdown', launcher, 200, 100);
+    assert.deepEqual(lab.getSnapshot().collision, before.collision);
+    pointer('pointermove', launcher, 200 + dx, 100 + dy);
+    pointer('pointerup', launcher, 200, 100);
+    assert.deepEqual(lab.getSnapshot(), before);
+  }
+  pointer('pointerdown', launcher, 200, 100);
+  pointer('pointerup', launcher, 176, 100);
+  assert.equal(lab.getSnapshot().initial.v1, 6);
+  assert.equal(lab.getSnapshot().collision, null);
+});
+
+test('触屏砝码上移 52px，落空恢复原播放状态，命中才换质量', () => {
+  const { lab, get, pointer } = mountLesson();
+  const weight = get('weight');
+  weight.dataset.weightMass = '2';
+  weight.ownerSVGElement = get('weights');
+  lab.stepExactSeconds(.1);
+  for (const running of [false, true]) {
+    if (running) get('btnPlayPause').onclick();
+    const before = lab.getSnapshot();
+    pointer('pointerdown', weight, 150, 400);
+    assert.equal(lab.getSnapshot().running, false);
+    pointer('pointermove', weight, 100, 300);
+    assert.equal(get('dragGhost').style.top, '248px');
+    pointer('pointerup', weight, 100, 300);
+    assert.deepEqual(lab.getSnapshot(), before);
+  }
+  pointer('pointerdown', weight, 150, 400);
+  pointer('pointerup', weight, 684, 136);
+  assert.equal(lab.getSnapshot().initial.m2, 2);
+  assert.equal(lab.getSnapshot().running, false);
+});
+
+test('目录只开放前两课；预告无链接，全部页面依赖均在离线清单中且文件存在', () => {
+  assert.deepEqual(catalog.lessons.map(l => l.number), [1, 2]);
+  assert.deepEqual(catalog.upcoming.map(l => l.number), [3, 4, 5, 6]);
+  assert.ok(catalog.upcoming.every(l => !l.href && !l.files));
+  const files = new Set(catalog.modules.flat().map(path => new URL(path, root).href));
+  for (const url of files) assert.ok(existsSync(new URL(url)), url);
+  for (const name of readdirSync(new URL('shared/', root))) assert.ok(files.has(new URL('shared/' + name, root).href));
+  for (const path of ['index.html', ...catalog.lessons.map(l => l.href)]) {
+    const html = read(path);
+    const base = new URL(path, root);
+    assert.ok(files.has(base.href));
+    for (const [, ref] of html.matchAll(/<(?:link|script)\b[^>]*?(?:href|src)="([^"]+)"/g)) {
+      assert.ok(files.has(new URL(ref, base).href), ref);
+    }
+    for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(script);
+    assert.equal(new URL(html.match(/register\('([^']+)'\)/)[1], base).href, new URL('sw.js', root).href);
+  }
+});
+
+test('SW v3 按模块预缓存：单课缺文件仍安装、保留同组其他项，离线时命中子目录与查询别名', async () => {
+  const scope = 'https://example.test/lab/';
+  const prefix = `little-physics:${scope}:`;
+  const handlers = {};
+  const cached = new Set(), groups = [], removed = [];
+  const missing = scope + 'lessons/01-fma/app.js';
+  let skipped = false, claimed = false;
+  const self = {
+    registration: { scope }, addEventListener(type, fn) { handlers[type] = fn; },
+    skipWaiting() { skipped = true; }, clients: { claim() { claimed = true; } }
+  };
+  const cache = {
+    async addAll(requests) {
+      const urls = Array.from(requests, r => r.url);
+      groups.push(urls);
+      if (urls.includes(missing)) throw Error('404');
+      urls.forEach(url => cached.add(url));
+    },
+    async add({ url }) {
+      if (url === missing) throw Error('404');
+      cached.add(url);
+    },
+    async match(url) { return cached.has(url) ? new Response(url) : null; }
+  };
+  const caches = {
+    async open(name) { assert.equal(name, prefix + 'v3'); return cache; },
+    async keys() { return [prefix + 'v2', prefix + 'v3', 'another-site']; },
+    async delete(name) { removed.push(name); }
+  };
+  const env = vm.createContext({ self, caches, URL, Request, Response,
+    importScripts(path) { vm.runInContext(read(path), env); }, fetch: async () => { throw Error('offline'); } });
+  vm.runInContext(read('sw.js'), env);
+  function dispatch(type, request) {
+    let result;
+    const capture = promise => { result = promise; };
+    handlers[type]({ request, waitUntil: capture, respondWith: capture });
+    return result;
+  }
+  await dispatch('install');
+  assert.ok(skipped);
+  assert.deepEqual(groups, catalog.modules.map(files => files.map(f => scope + f)));
+  assert.equal(cached.size, catalog.modules.flat().length - 1);
+  assert.equal(cached.has(missing), false);
+  await dispatch('activate');
+  assert.ok(claimed);
+  assert.deepEqual(removed, [prefix + 'v2']);
+  for (const path of ['', 'lessons/01-fma/', 'lessons/02-collision/', 'shared/hints.js']) {
+    const response = await dispatch('fetch', new Request(scope + path + '?source=home'));
+    assert.equal(await response.text(), scope + path + (path.endsWith('.js') ? '' : 'index.html'));
+  }
+  assert.equal(dispatch('fetch', new Request(scope + 'other.html')), undefined);
+});

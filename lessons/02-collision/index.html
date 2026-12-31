@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6f2ea">
+  <title>大球撞小球，速度去了哪里？ · 小小物理实验台</title>
+  <link rel="stylesheet" href="../../shared/hints.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- 同一扇窗的反光贯穿轨道、砝码和牛顿摆。 -->
+  <svg class="materials" width="0" height="0" aria-hidden="true">
+    <defs>
+      <linearGradient id="walnut" x2="0" y2="1">
+        <stop stop-color="#b58155"/><stop offset=".07" stop-color="#935f3b"/><stop offset=".55" stop-color="#714225"/><stop offset=".94" stop-color="#502d19"/><stop offset="1" stop-color="#392112"/>
+      </linearGradient>
+      <linearGradient id="walnutTop" x2=".18" y2="1">
+        <stop stop-color="#70442b"/><stop offset=".32" stop-color="#a77146"/><stop offset="1" stop-color="#c9915f"/>
+      </linearGradient>
+      <pattern id="grain" width="146" height="26" patternUnits="userSpaceOnUse">
+        <path d="M0 3Q24 8 78 4T146 3M0 13C38 16 84 2 116 11L146 13M0 19Q56 24 106 19T146 19M46 25Q65 21 103 23" fill="none" stroke="#341707" stroke-opacity=".19"/>
+        <path d="M0 9Q29 12 87 8L146 9M0 16Q23 20 77 15T146 16" fill="none" stroke="#ffda95" stroke-opacity=".16"/>
+      </pattern>
+      <linearGradient id="gold">
+        <stop stop-color="#644117"/><stop offset=".09" stop-color="#c08f36"/><stop offset=".24" stop-color="#ecc46f"/><stop offset=".34" stop-color="#fff2b9"/><stop offset=".49" stop-color="#e5ba60"/><stop offset=".73" stop-color="#ab7828"/><stop offset=".91" stop-color="#825719"/><stop offset=".98" stop-color="#c79644"/><stop offset="1" stop-color="#79501a"/>
+      </linearGradient>
+      <linearGradient id="tube" href="#gold" x2="0" y2="1"/>
+      <linearGradient id="gilt" x2=".75" y2="1">
+        <stop stop-color="#fff1b7"/><stop offset=".46" stop-color="#ebc572"/><stop offset=".8" stop-color="#c0923c"/><stop offset="1" stop-color="#ffde8b"/>
+      </linearGradient>
+      <linearGradient id="steel" x2="0" y2="1">
+        <stop stop-color="#8d959c"/><stop offset=".19" stop-color="#fcffff"/><stop offset=".4" stop-color="#cbd2d6"/><stop offset=".78" stop-color="#69727c"/><stop offset="1" stop-color="#b7c0c5"/>
+      </linearGradient>
+      <linearGradient id="aluminum" x2="0" y2="1">
+        <stop stop-color="#fffffb"/><stop offset=".12" stop-color="#e9e9e4"/><stop offset=".56" stop-color="#d6d6d1"/><stop offset=".92" stop-color="#bbbcb8"/><stop offset="1" stop-color="#858985"/>
+      </linearGradient>
+      <linearGradient id="shine">
+        <stop stop-color="#fff" stop-opacity="0"/><stop offset=".21" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+      <pattern id="brushed" width="137" height="7" patternUnits="userSpaceOnUse">
+        <path d="M0 0H100M65 3H137M0 4H49M22 6H70" stroke="#504c45" stroke-opacity=".1" stroke-width=".6"/>
+        <path d="M10 1H137M43 5H90" stroke="white" stroke-opacity=".32" stroke-width=".7"/>
+      </pattern>
+      <radialGradient id="blue" cx="30%" cy="21%" r="81%">
+        <stop stop-color="#e1faff"/><stop offset=".13" stop-color="#96dbf7"/><stop offset=".34" stop-color="#5daed9"/><stop offset=".55" stop-color="#3F84AB"/><stop offset=".84" stop-color="#164b73"/><stop offset=".95" stop-color="#296385"/><stop offset="1" stop-color="#4b83a2"/>
+      </radialGradient>
+      <radialGradient id="coral" cx="30%" cy="21%" r="81%">
+        <stop stop-color="#fff6d9"/><stop offset=".13" stop-color="#ffbf91"/><stop offset=".34" stop-color="#f99067"/><stop offset=".55" stop-color="#D5694B"/><stop offset=".84" stop-color="#9b3721"/><stop offset=".95" stop-color="#b55131"/><stop offset="1" stop-color="#db8155"/>
+      </radialGradient>
+      <radialGradient id="chrome" cx="32%" cy="19%" r="83%">
+        <stop stop-color="white"/><stop offset=".17" stop-color="#e8f6ff"/><stop offset=".36" stop-color="#9db9cb"/><stop offset=".5" stop-color="#597791"/><stop offset=".62" stop-color="#30495e"/><stop offset=".66" stop-color="#203b50"/><stop offset=".71" stop-color="#607585"/><stop offset=".83" stop-color="#adc1ca"/><stop offset=".94" stop-color="#526776"/><stop offset="1" stop-color="#172c39"/>
+      </radialGradient>
+      <linearGradient id="gloss" x2=".2" y2="1">
+        <stop stop-color="white" stop-opacity=".86"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+      </linearGradient>
+      <g id="glaze" fill="white">
+        <path d="M-46 -7A47 47 0 0 1 42 -20Q19 -34 -8 -13Q-30 5 -46 -7" fill="url(#gloss)" opacity=".46"/>
+        <path d="M-34 -27Q-30 -34 -21 -39L-24 -30L-36 -22ZM-19 -40Q-10 -44 -3 -44L-7 -37L-22 -31Z" opacity=".94"/>
+        <ellipse cx="-36" cy="-16" rx="2.5" ry="4.5" transform="rotate(28 -36 -16)" opacity=".8"/>
+        <path d="M-44 3A46 46 0 0 0 43 14Q36 38 7 42Q-30 41 -44 3" fill="#ffdaa1" opacity=".35"/>
+        <path d="M26 -34Q45 -21 45 2Q42 -22 26 -34" opacity=".7"/>
+      </g>
+      <radialGradient id="shadow">
+        <stop stop-color="#251506" stop-opacity=".62"/><stop offset=".54" stop-color="#301e0d" stop-opacity=".3"/><stop offset="1" stop-color="#4b3016" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="flash">
+        <stop stop-color="#fff"/><stop offset=".26" stop-color="#fff8bb" stop-opacity=".96"/><stop offset=".54" stop-color="#ffd05e" stop-opacity=".49"/><stop offset="1" stop-color="#ffbc38" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="clay" x2=".9" y2=".28">
+        <stop stop-color="#d48954"/><stop offset=".33" stop-color="#fff1c9"/><stop offset=".63" stop-color="#ffcf99"/><stop offset="1" stop-color="#b3643c"/>
+      </linearGradient>
+      <filter id="lift" x="-30%" y="-40%" width="170%" height="210%">
+        <feDropShadow dx="3" dy="6" stdDeviation="4" flood-color="#361c0b" flood-opacity=".3"/>
+      </filter>
+      <g id="screw">
+        <circle r="5.8" fill="#442810"/><circle cy="-.6" r="5" fill="url(#gilt)"/>
+        <path d="M-3 1.6L3 -2.7" stroke="#705024" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
+    </defs>
+  </svg>
+
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="title-group"><a class="home-link" href="../../index.html">← 目录</a><h1>大球撞小球，速度去了哪里？</h1></div>
+      <nav aria-label="实验显示选项">
+        <div class="view-toggles">
+          <button id="btnToggleMomentum" data-view="showMomentum" aria-pressed="false">显示动量</button>
+          <button id="btnToggleVelocity" data-view="showVelocity" aria-pressed="false">显示速度</button>
+          <button id="btnToggleChart" data-view="showChart" aria-pressed="false">显示图表</button>
+          <button id="btnToggleCradle" aria-pressed="false">
+            <svg viewBox="0 0 24 20" width="22" height="19" fill="currentColor" aria-hidden="true"><path d="M1 2H23M8 2L3 10M12 2V14M18 2V14" stroke="currentColor" stroke-width="1.5"/><circle cx="3" cy="11" r="2.8"/><circle cx="12" cy="15" r="2.8"/><circle cx="18" cy="15" r="2.8"/></svg>牛顿摆
+          </button>
+        </div>
+        <button id="btnParentGuide" aria-haspopup="dialog" aria-expanded="false">
+          <svg viewBox="0 0 22 20" width="18" height="18" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M11 5Q6 2 2 3V16Q6 15 11 18Q16 15 20 16V3Q16 2 11 5V18"/></svg>家长原理
+        </button>
+      </nav>
+    </header>
+
+    <main class="lab-stage" id="labStage">
+      <div class="studio-wall" aria-hidden="true"></div>
+      <div class="oak-tabletop" aria-hidden="true"></div>
+      <section class="lesson-banner glass" aria-label="五步探索">
+        <div class="lesson-top">
+          <span class="timer"><i></i><span id="timerValue">0.00 s</span></span>
+          <div id="stepTabs" role="group" aria-label="课程步骤"></div>
+          <div class="guide-switches">
+            <button id="btnToggleHints" aria-pressed="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="11"/><path d="M9.5 12V6.5a1.5 1.5 0 0 1 3 0V10q2-1 3 1 3 0 2.5 3l-1 4H10l-4-5q0-2 2-1l1.5 1Z"/>
+              </svg>玩法提示
+            </button>
+            <button id="btnCollapseGuide" aria-expanded="true" aria-controls="lessonBody">收起讲解</button>
+          </div>
+        </div>
+        <div id="lessonBody">
+          <div class="prompt">
+            <h2 id="lessonHeadline"></h2>
+            <p id="lessonPrompt"></p>
+            <p id="lessonFeedback" aria-live="polite" hidden></p>
+          </div>
+          <div id="stepActions"></div>
+        </div>
+      </section>
+
+      <div class="scene" id="collisionStage">
+        <svg id="labSvg" viewBox="24 0 1232 300" aria-label="双球碰撞实验，拖动调速发射器，轻点球换质量">
+          <g id="trackGroup"></g>
+          <g id="ghostLayer" pointer-events="none"></g>
+          <g id="launcher" role="slider" tabindex="0" aria-label="向左拉调速发射器增加蓝球出发速度" aria-valuemin="0" aria-valuemax="8"></g>
+          <g id="ballA" class="ball" data-ball="A" role="button" tabindex="0"></g>
+          <g id="ballB" class="ball" data-ball="B" role="button" tabindex="0"></g>
+          <g id="clayLayer" pointer-events="none"></g>
+          <g id="velocities" pointer-events="none"></g>
+          <g id="impact" pointer-events="none"></g>
+          <text id="finishLabel" x="640" y="293" text-anchor="middle"></text>
+        </svg>
+        <div class="instruments">
+          <div class="tray" id="weightTrayGroup">
+            <svg id="weights" viewBox="0 0 300 130" aria-label="黄铜砝码托盘"></svg>
+            <p id="trayHint" aria-live="polite">拖砝码到球上，或轻点球换质量</p>
+          </div>
+          <aside id="chartDrawer" class="glass" aria-label="速度与动量随时间的变化" hidden>
+            <div class="panel-head"><h2>运动记录</h2><span class="blue-key">蓝球</span><span class="coral-key">橙球</span><span class="gold-key">总动量</span><button class="close" id="btnCloseChart" aria-label="收起图表">×</button></div>
+            <div class="charts">
+              <svg id="vtChartSvg" viewBox="0 0 225 122" aria-label="速度时间图"></svg>
+              <svg id="ptChartSvg" viewBox="0 0 225 122" aria-label="动量时间图"></svg>
+            </div>
+          </aside>
+          <aside id="momentumCard" class="glass" aria-label="动量守恒对比" hidden>
+            <div class="panel-head"><h2>动量守恒对比</h2><span>p总 · kg·m/s</span><button class="close" id="btnCloseMomentum" aria-label="收起动量">×</button></div>
+            <div id="momentumBars"></div>
+            <div id="momentumNote"></div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="scene" id="cradleStage" hidden>
+        <svg id="cradleSvg" viewBox="0 0 1160 445" aria-label="五球牛顿摆，向左拖动前三颗中的一颗">
+          <g id="cradleFrame"></g><g id="swingPath"></g><g id="wires"></g>
+          <g id="pendulums"></g><g id="cradleImpact" pointer-events="none"></g>
+        </svg>
+        <div class="cradle-reading glass">
+          <strong id="transferLabel"></strong>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="dock glass">
+        <div id="railControls">
+          <div class="stepper blue-step">
+            <button id="btnVelocityAMinus" aria-label="减小蓝球初速">−</button>
+            <div>蓝球初速<strong id="velocityA"></strong></div>
+            <button id="btnVelocityAPlus" aria-label="增大蓝球初速">+</button>
+          </div>
+          <div class="stepper coral-step">
+            <button id="btnVelocityBMinus" aria-label="减小橙球初速">−</button>
+            <div>橙球初速<strong id="velocityB"></strong></div>
+            <button id="btnVelocityBPlus" aria-label="增大橙球初速">+</button>
+          </div>
+          <div class="collision-type" role="group" aria-label="碰撞类型">
+            <button id="btnElastic" aria-pressed="true">弹性 · 弹开</button><button id="btnSticky" aria-pressed="false">粘合 · 粘住</button>
+          </div>
+        </div>
+        <div id="cradleControls" hidden>
+          <button data-count="1">拉起 1 颗</button><button data-count="2">拉起 2 颗</button><button data-count="3">拉起 3 颗</button>
+        </div>
+        <span class="divider"></span>
+        <button id="btnPlayPause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path id="playIcon" d="M4 2L16 9L4 16Z"/></svg><span id="playText">发射</span></button>
+        <button id="btnSlowMo" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M2 3H4V15H2ZM7 3L17 9L7 15Z"/></svg><span id="slowText">慢放</span></button>
+        <button id="btnReset"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 3V8H7M2 8A7 7 0 1 1 3.5 13"/></svg>重置</button>
+      </div>
+    </footer>
+  </div>
+
+  <svg id="dragGhost" width="90" height="100" viewBox="-45 -86 90 100" aria-hidden="true" hidden></svg>
+  <dialog id="parentDrawer" aria-labelledby="parentStepTitle">
+    <header><div><small>家长伴学参考</small><h2 id="parentStepTitle"></h2></div><button class="close" id="btnCloseParent" aria-label="关闭家长原理">×</button></header>
+    <div id="parentDrawerContent"></div>
+  </dialog>
+  <script src="./physics.js"></script>
+  <script src="../../shared/woodTexture.js"></script>
+  <script src="../../shared/audio.js"></script>
+  <script src="../../shared/playback.js"></script>
+  <script src="../../shared/lessonShell.js"></script>
+  <script src="../../shared/hints.js"></script>
+  <script src="./lesson.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if (location.protocol !== 'file:') {
+      Promise.resolve().then(() => navigator.serviceWorker?.register('../../sw.js')).catch(() => {});
+    }
+  </script>
+</body>
+</html>
