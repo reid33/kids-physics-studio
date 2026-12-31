@@ -311,16 +311,16 @@
   }
 
   // ==================== 2. 黄铜砝码 ====================
-  function drawBrassWeight(parent, cx, bottomY, mass, interactiveMeta) {
+  function drawBrassWeight(parent, cx, bottomY, mass, interactiveMeta, styleOpts) {
     const isOneKg = mass >= 0.9;
     const w = isOneKg ? 42 : 34;
     const h = isOneKg ? 38 : 26;
     const topY = bottomY - h;
-
-    const g = svgEl('g', {
-      class: interactiveMeta ? 'weight-draggable' : '',
-      filter: 'url(#weightShadow)'
-    }, parent);
+    const cylGrad = (styleOpts && styleOpts.cylGrad) || 'url(#brassCylGrad)';
+    const topGrad = (styleOpts && styleOpts.topGrad) || 'url(#brassTopGrad)';
+    const attrs = {};
+    if (interactiveMeta) attrs.class = 'weight-draggable';
+    const g = svgEl('g', attrs, parent);
 
     if (interactiveMeta) {
       g.setAttribute('data-weight-mass', String(mass));
@@ -338,7 +338,7 @@
         ' L ' + (cx - w / 2) + ' ' + (bottomY - 4) +
         ' A ' + (w / 2) + ' 5.5 0 0 0 ' + (cx + w / 2) + ' ' + (bottomY - 4) +
         ' L ' + (cx + w / 2) + ' ' + topY + ' Z',
-      fill: 'url(#brassCylGrad)',
+      fill: cylGrad,
       stroke: '#6F5320',
       'stroke-width': 1
     }, g);
@@ -348,20 +348,20 @@
       cy: topY,
       rx: w / 2,
       ry: 5.5,
-      fill: 'url(#brassTopGrad)',
+      fill: topGrad,
       stroke: '#8D6C2C',
       'stroke-width': 0.9
     }, g);
 
     const neckW = isOneKg ? 11 : 9;
     const knobW = isOneKg ? 19 : 16;
-    svgEl('rect', { x: cx - neckW / 2, y: topY - 8, width: neckW, height: 8, rx: 2, fill: 'url(#brassCylGrad)' }, g);
+    svgEl('rect', { x: cx - neckW / 2, y: topY - 8, width: neckW, height: 8, rx: 2, fill: cylGrad }, g);
     svgEl('ellipse', {
       cx: cx,
       cy: topY - 9,
       rx: knobW / 2,
       ry: 4.2,
-      fill: 'url(#brassTopGrad)',
+      fill: topGrad,
       stroke: '#7E5E24',
       'stroke-width': 0.9
     }, g);
@@ -380,14 +380,26 @@
     return g;
   }
 
+  // 拖拽幽灵使用独立唯一渐变 ID，绝不克隆 #labSvg 的 <defs>，避免 Safari/WebKit 因重复 ID 销毁导致小车滤镜与渐变失效隐身。
   function buildDragGhostHtml(mass) {
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('width', '70');
     svg.setAttribute('height', '74');
     svg.setAttribute('viewBox', '0 0 70 74');
-    const defs = document.querySelector('#labSvg defs').cloneNode(true);
-    svg.appendChild(defs);
-    drawBrassWeight(svg, 35, 62, mass, null);
+    const defs = svgEl('defs', null, svg);
+
+    const cyl = svgEl('linearGradient', { id: 'ghostBrassCylGrad', x1: '0', y1: '0', x2: '1', y2: '0' }, defs);
+    [['0%', '#7D6129'], ['22%', '#CFA957'], ['44%', '#F6E2A1'], ['68%', '#BE9541'], ['90%', '#8D6C2D'], ['100%', '#6A4F1E']]
+      .forEach(function (pair) { svgEl('stop', { offset: pair[0], 'stop-color': pair[1] }, cyl); });
+
+    const top = svgEl('linearGradient', { id: 'ghostBrassTopGrad', x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
+    [['0%', '#F9E9B4'], ['50%', '#D4AE59'], ['100%', '#9A7630']]
+      .forEach(function (pair) { svgEl('stop', { offset: pair[0], 'stop-color': pair[1] }, top); });
+
+    drawBrassWeight(svg, 35, 62, mass, null, {
+      cylGrad: 'url(#ghostBrassCylGrad)',
+      topGrad: 'url(#ghostBrassTopGrad)'
+    });
     return svg.outerHTML;
   }
 
@@ -529,7 +541,7 @@
     const bodyBottom = wheelCy + 2;
     const bodyTop = bodyBottom - CART_HEIGHT;
 
-    const g = svgEl('g', { filter: 'url(#cartShadow)' }, layer);
+    const g = svgEl('g', { class: 'cart-body-group' }, layer);
 
     svgEl('ellipse', {
       cx: x + CART_WIDTH / 2,
@@ -1320,12 +1332,22 @@
     return null;
   }
 
+  function onMassChanged() {
+    if (sim.t > 0) {
+      ui.autoPauseAtT = null;
+      PK.resetSimulation(sim);
+      accumulator.value = 0;
+    } else {
+      PK.refreshStaticReadouts(sim);
+    }
+  }
+
   function addWeightToCart(key, mass) {
     const cart = sim.carts[key];
     if (cart.weights.length >= MAX_CART_WEIGHTS) return false;
     cart.weights.push(mass);
     hints?.complete('weight');
-    PK.refreshStaticReadouts(sim);
+    onMassChanged();
     playClink('brass');
     renderScene();
     return true;
@@ -1335,7 +1357,7 @@
     const cart = sim.carts[key];
     if (index < 0 || index >= cart.weights.length) return false;
     cart.weights.splice(index, 1);
-    PK.refreshStaticReadouts(sim);
+    onMassChanged();
     playClink('remove');
     renderScene();
     return true;
@@ -1404,7 +1426,9 @@
       dragGhost.style.left = e.clientX + 'px';
       dragGhost.style.top = (e.clientY - ui.dragState.lift) + 'px';
 
-      const hit = detectCartHit(clientToSvgPoint(e.clientX, e.clientY));
+      const hit =
+        detectCartHit(clientToSvgPoint(e.clientX, e.clientY - ui.dragState.lift)) ||
+        detectCartHit(clientToSvgPoint(e.clientX, e.clientY));
       if (hit !== ui.dragState.overCart) {
         ui.dragState.overCart = hit;
         renderCart('A');
@@ -1422,7 +1446,9 @@
       dragGhost.classList.add('hidden');
       dragGhost.innerHTML = '';
 
-      const hit = detectCartHit(clientToSvgPoint(e.clientX, e.clientY));
+      const hit =
+        detectCartHit(clientToSvgPoint(e.clientX, e.clientY - st.lift)) ||
+        detectCartHit(clientToSvgPoint(e.clientX, e.clientY));
 
       if (!st.moved) {
         if (st.source === 'tray') {
@@ -1446,7 +1472,7 @@
             sim.carts[st.source].weights.splice(st.sourceIdx, 1);
             sim.carts[hit].weights.push(st.mass);
             hints?.complete('weight');
-            PK.refreshStaticReadouts(sim);
+            onMassChanged();
             playClink('brass');
           }
           renderScene();

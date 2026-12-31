@@ -103,4 +103,7 @@ test('第 1 课反馈与拖拽取消防回归：3kg/6N 同步冲线判成功，p
   assert.match(appSrc, /addEventListener\('pointercancel',\s*abortDrag\)/);
   assert.doesNotMatch(appSrc, /addEventListener\('pointercancel',\s*finishDrag\)/);
   assert.match(appSrc, /window\.__LAB__\s*=\s*labApi/);
+  // 防 Safari/WebKit 重复 SVG defs 导致小车隐身回归
+  assert.doesNotMatch(appSrc, /defs'\)\.cloneNode/);
+  assert.doesNotMatch(appSrc, /filter:\s*'url\(#cartShadow\)'/);
 });

@@ -1,7 +1,7 @@
 // 只处理本实验台的离线资源，允许部署在静态站点的任意子目录。
 try { importScripts('./shared/catalog.js'); } catch { /* 目录缺失时仍可缓存首页。 */ }
 const prefix = `little-physics:${self.registration.scope}:`;
-const cacheName = prefix + 'v5';
+const cacheName = prefix + 'v6';
 const modules = self.LabCatalog?.modules || [['index.html', 'home.css', 'manifest.webmanifest']];
 const groups = modules.map(files => files.map(file => new URL(file, self.registration.scope).href));
 const assets = new Set(groups.flat());

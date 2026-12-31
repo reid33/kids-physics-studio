@@ -226,10 +226,35 @@ async function run() {
         const s1 = await cdp.eval(`window.__LAB__.stepExactSeconds(1.0)`);
         assertOk(Math.abs(s1.cartA.a - 2) < 1e-4 && Math.abs(s1.cartB.a - 1) < 1e-4, `01-fma 加速度异常: ${JSON.stringify([s1.cartA.a, s1.cartB.a])}`);
 
-        // 第 3 步改质量拖砝码动效
+        // 第 3 步改质量：真实拖砝码到橙车，断言零重复 SVG id、两车保持可见且质量更新为 3 kg
         await cdp.eval(`window.__LAB__.selectLessonStep(2)`);
         await sleep(250);
         shots.push(await cdp.screenshot('01-fma-step3-weight-hint'));
+        const dragPts = await cdp.eval(`(() => {
+          const w = document.querySelector('#trayWeightsLayer [data-weight-mass="1"]').getBoundingClientRect();
+          const b = document.getElementById('cartLayerB').getBoundingClientRect();
+          return { wx: w.left + w.width / 2, wy: w.top + w.height / 2, bx: b.left + b.width / 2, by: b.top + b.height / 2 };
+        })()`);
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: dragPts.wx, y: dragPts.wy, button: 'left', clickCount: 1 });
+        await sleep(100);
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: dragPts.bx, y: dragPts.by, button: 'left', buttons: 1 });
+        await sleep(120);
+        const dupIds = await cdp.eval(`(() => {
+          const ids = Array.from(document.querySelectorAll('[id]'), el => el.id);
+          return ids.filter((id, i) => ids.indexOf(id) !== i);
+        })()`);
+        assertOk(dupIds.length === 0, `01-fma 拖砝码期间出现重复 DOM/SVG id（会在 Safari 导致小车隐身）: ${dupIds.join(', ')}`);
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: dragPts.bx, y: dragPts.by, button: 'left', clickCount: 1 });
+        await sleep(180);
+        const afterDrop = await cdp.eval(`(() => {
+          const s = window.__LAB__.getSnapshot();
+          const rA = document.getElementById('cartLayerA').getBoundingClientRect();
+          const rB = document.getElementById('cartLayerB').getBoundingClientRect();
+          return { mB: s.cartB.mass, wA: rA.width, hA: rA.height, wB: rB.width, hB: rB.height };
+        })()`);
+        assertOk(afterDrop.mB === 3 && afterDrop.wA > 60 && afterDrop.hA > 40 && afterDrop.wB > 60 && afterDrop.hB > 40,
+          `01-fma 改质量后小车尺寸或质量异常: ${JSON.stringify(afterDrop)}`);
+        shots.push(await cdp.screenshot('01-fma-step3-after-drop'));
 
         // 第 4 步跑 1 秒图表态
         await cdp.eval(`window.__LAB__.selectLessonStep(3); window.__LAB__.stepExactSeconds(1.0);`);
