@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#F6F2EA">
+  <title>小车从高处滑下，能冲过更高的山丘吗？ · 小小物理实验台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%233F84AB'/%3E%3Cpath%20d='M4%2013Q16%2034%2028%2013'%20fill='none'%20stroke='%23FFF8E8'%20stroke-width='3'%20stroke-linecap='round'/%3E%3Ccircle%20cx='12'%20cy='14'%20r='6'%20fill='%23FFA46F'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../shared/hints.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <svg class="materials" width="0" height="0" aria-hidden="true">
+    <defs>
+      <linearGradient id="walnut" x2="0" y2="1">
+        <stop stop-color="#c6915f"/><stop offset=".1" stop-color="#995f39"/><stop offset=".57" stop-color="#734326"/><stop offset=".93" stop-color="#502d19"/><stop offset="1" stop-color="#362011"/>
+      </linearGradient>
+      <linearGradient id="walnutTop" x2=".18" y2="1"><stop stop-color="#70442b"/><stop offset=".32" stop-color="#a77146"/><stop offset="1" stop-color="#c9915f"/></linearGradient>
+      <pattern id="grain" width="146" height="26" patternUnits="userSpaceOnUse">
+        <path d="M0 3Q24 8 78 4T146 3M0 13C38 16 84 2 116 11L146 13M0 19Q56 24 106 19T146 19M46 25Q65 21 103 23" fill="none" stroke="#341707" stroke-opacity=".21"/>
+        <path d="M0 9Q29 12 87 8L146 9M0 16Q23 20 77 15T146 16" fill="none" stroke="#ffda95" stroke-opacity=".19"/>
+      </pattern>
+      <linearGradient id="gold">
+        <stop stop-color="#79501a"/><stop offset=".12" stop-color="#cc9840"/><stop offset=".34" stop-color="#fff2b9"/><stop offset=".55" stop-color="#e5ba60"/><stop offset=".84" stop-color="#916020"/><stop offset="1" stop-color="#e6b75d"/>
+      </linearGradient>
+      <linearGradient id="tube" href="#gold" x2="0" y2="1"/>
+      <linearGradient id="gilt" x2=".75" y2="1"><stop stop-color="#fff1b7"/><stop offset=".46" stop-color="#ebc572"/><stop offset=".8" stop-color="#c0923c"/><stop offset="1" stop-color="#ffde8b"/></linearGradient>
+      <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#8d959c"/><stop offset=".19" stop-color="#fcffff"/><stop offset=".4" stop-color="#cbd2d6"/><stop offset=".78" stop-color="#69727c"/><stop offset="1" stop-color="#b7c0c5"/></linearGradient>
+      <linearGradient id="aluminum"><stop stop-color="#757b7c"/><stop offset=".16" stop-color="#e6e7e5"/><stop offset=".32" stop-color="#fffffb"/><stop offset=".65" stop-color="#cdcfcc"/><stop offset=".94" stop-color="#888e8d"/><stop offset="1" stop-color="#e4e6e4"/></linearGradient>
+      <pattern id="brushed" width="137" height="7" patternUnits="userSpaceOnUse">
+        <path d="M0 0H100M65 3H137M0 4H49M22 6H70" stroke="#504c45" stroke-opacity=".14" stroke-width=".6"/>
+        <path d="M10 1H137M43 5H90" stroke="white" stroke-opacity=".5" stroke-width=".7"/>
+      </pattern>
+      <linearGradient id="enamel" x2="0" y2="1"><stop stop-color="#a5e3ff"/><stop offset=".2" stop-color="#65b2d9"/><stop offset=".66" stop-color="#3F84AB"/><stop offset="1" stop-color="#164866"/></linearGradient>
+      <linearGradient id="red" x2=".15" y2="1"><stop stop-color="#ffb395"/><stop offset=".47" stop-color="#D5694B"/><stop offset="1" stop-color="#922f18"/></linearGradient>
+      <pattern id="checks" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fffdf4"/><path d="M0 0h8v8H0zM8 8h8v8H8z" fill="#3b4749"/></pattern>
+      <radialGradient id="shadow"><stop stop-color="#251506" stop-opacity=".65"/><stop offset="1" stop-color="#4b3016" stop-opacity="0"/></radialGradient>
+      <filter id="lift" x="-30%" y="-40%" width="170%" height="210%"><feDropShadow dx="2" dy="5" stdDeviation="3" flood-color="#361c0b" flood-opacity=".3"/></filter>
+      <g id="screw"><circle r="5.6" fill="#442810"/><circle cy="-.6" r="5" fill="url(#gilt)"/><path d="M-3 1.6L3 -2.7" stroke="#705024" stroke-width="1.4" stroke-linecap="round"/></g>
+      <g id="wheel"><circle r="10" fill="#272f37" stroke="#151d23"/><circle r="7.3" fill="url(#steel)"/><circle r="4.5" fill="#454b51"/><circle r="2.8" fill="url(#gilt)"/></g>
+    </defs>
+  </svg>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="title-group"><a class="home-link" href="../../index.html">← 目录</a><h1>小车从高处滑下，能冲过更高的山丘吗？</h1></div>
+      <nav aria-label="实验显示选项">
+        <div class="view-toggles">
+          <button id="btnToggleEnergy" data-view="showEnergy" aria-pressed="false">显示能量</button>
+          <button id="btnToggleVelocity" data-view="showVelocity" aria-pressed="false">显示速度</button>
+        </div>
+        <button id="btnParentGuide" aria-haspopup="dialog" aria-expanded="false">
+          <svg viewBox="0 0 22 20" width="18" height="18" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M11 5Q6 2 2 3V16Q6 15 11 18Q16 15 20 16V3Q16 2 11 5V18"/></svg>家长原理
+        </button>
+      </nav>
+    </header>
+    <main id="labStage">
+      <div class="studio-wall" aria-hidden="true"></div><div class="oak-tabletop" aria-hidden="true"></div>
+      <section class="lesson-banner glass" aria-label="五步探索">
+        <div class="lesson-top">
+          <span class="timer"><i></i><span id="timerValue">0.00 s</span></span>
+          <div id="stepTabs" role="group" aria-label="课程步骤"></div>
+          <div class="guide-switches">
+            <button id="btnToggleHints" aria-pressed="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M9.5 12V6.5a1.5 1.5 0 0 1 3 0V10q2-1 3 1 3 0 2.5 3l-1 4H10l-4-5q0-2 2-1l1.5 1Z"/></svg>玩法提示
+            </button>
+            <button id="btnCollapseGuide" aria-expanded="true" aria-controls="lessonBody">收起讲解</button>
+          </div>
+        </div>
+        <div id="lessonBody">
+          <div class="prompt"><h2 id="lessonHeadline"></h2><p id="lessonPrompt"></p><p id="lessonFeedback" aria-live="polite" hidden></p></div>
+          <div id="stepActions"></div>
+        </div>
+      </section>
+      <div id="energyStage">
+        <svg id="labSvg" viewBox="0 0 1230 425" aria-label="能量过山车，沿左坡拖动小车设置起点，上下拖黄铜旋钮设置山丘高度">
+          <g id="rulers"></g>
+          <g id="supports"></g>
+          <g id="base">
+            <ellipse cx="621" cy="404" rx="602" ry="20" fill="url(#shadow)"/>
+            <path d="M60 368H1187L1202 383H44Z" fill="url(#walnutTop)" stroke="#714425"/>
+            <rect x="44" y="380" width="1158" height="28" rx="6" fill="url(#walnut)" stroke="#57321c"/>
+            <rect x="44" y="381" width="1158" height="26" rx="6" fill="url(#grain)"/>
+            <path d="M51 382H1195M52 403H1194" stroke="#f5c082" stroke-opacity=".65"/>
+            <use href="#screw" x="61" y="394"/><use href="#screw" x="1184" y="394"/>
+            <rect x="396" y="381" width="176" height="26" rx="4" fill="url(#gilt)" stroke="#6b481c"/>
+            <use href="#screw" x="409" y="394"/><use href="#screw" x="559" y="394"/>
+            <text x="484" y="400" fill="#5b3c18" letter-spacing="2">能量过山车</text>
+            <g id="stageHints" fill="#fff0ce"><text x="185" y="400">沿坡拖动小车</text><text x="784" y="400">上下拖动旋钮</text></g>
+            <text id="finishLabel" x="1052" y="400" fill="#fff0ce"></text>
+          </g>
+          <g id="heightLines"></g>
+          <g id="trackGroup" fill="none" stroke-linejoin="round" stroke-linecap="round"></g>
+          <g id="stopper" transform="translate(1171 355)">
+            <rect x="14" y="-125" width="6" height="136" rx="3" fill="url(#gold)"/><circle cx="17" cy="-125" r="6" fill="url(#gilt)" stroke="#967237"/>
+            <path d="M14 -118C-7 -124 -17 -108 -37 -115V-81C-19 -74 -3 -90 14 -84Z" fill="url(#checks)" stroke="#514b43"/>
+            <rect x="11" y="-43" width="20" height="60" rx="5" fill="url(#walnut)" stroke="#553521"/><use href="#screw" x="21" y="-28"/><use href="#screw" x="21" y="6"/>
+            <g id="cushion"><rect x="4" y="-28" width="14" height="12" rx="3" fill="url(#steel)"/><rect x="1" y="-42" width="11" height="43" rx="4" fill="url(#gold)"/><rect x="-2" y="-39" width="6" height="37" rx="3" fill="#393739"/></g>
+          </g>
+          <g id="hillKnob" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0.8" aria-valuemax="3.6" aria-label="山丘高度">
+            <rect x="-39" y="-36" width="78" height="72" rx="25" fill="transparent"/>
+            <circle r="25" fill="url(#gold)" stroke="#76471b" stroke-width="1.5" filter="url(#lift)"/>
+            <circle r="22" fill="url(#gilt)" stroke="#785115" stroke-width="3" stroke-dasharray="1 3"/>
+            <circle r="17" fill="url(#tube)" stroke="#9d7029"/>
+            <path d="M-6 -5L0 -11 6 -5M0 -10V10M-6 5L0 11 6 5" fill="none" stroke="#643d11" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <g id="trail" pointer-events="none"></g>
+          <g id="cart" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="4" aria-label="小车起点高度">
+            <rect x="-47" y="-65" width="94" height="76" rx="13" fill="transparent"/>
+            <rect class="target-ring" x="-46" y="-64" width="92" height="74" rx="16"/>
+            <g id="carBody">
+              <ellipse cy="-1" rx="41" ry="5" fill="url(#shadow)"/>
+              <path d="M-34 -31L-29 -42H26L34 -31Z" fill="url(#enamel)" stroke="#1d526f"/>
+              <path d="M-19 -41V-49Q0 -54 19 -49V-41Z" fill="url(#gold)" stroke="#755119"/>
+              <rect x="-20" y="-52" width="40" height="6" rx="3" fill="url(#tube)" stroke="#855622"/>
+              <rect x="-37" y="-36" width="74" height="26" rx="8" fill="url(#enamel)" stroke="#1b4b66" stroke-width="1.5"/>
+              <path d="M-33 -32H33" stroke="#cbf2ff" stroke-width="1.5"/>
+              <rect x="-21" y="-36" width="42" height="21" rx="9" fill="#fffdf4" stroke="#417498"/>
+              <text id="cartMass" y="-20" fill="#174e6d"></text>
+              <rect x="31" y="-26" width="6" height="9" rx="2" fill="url(#gilt)"/>
+              <use href="#wheel" x="-23" y="-10"/><use href="#wheel" x="23" y="-10"/>
+            </g>
+          </g>
+          <g id="velocity" pointer-events="none" hidden>
+            <g transform="translate(1155 57)">
+              <rect x="-65" y="-31" width="130" height="63" rx="16" fill="#fffdf7" stroke="#c8baa5"/>
+              <text y="-8" fill="#635d4f">小车速度</text><text id="speedValue" y="18" fill="#187061" font-size="21"></text>
+            </g>
+            <path id="velocityArrow" fill="#218370" stroke="#fffdf4" stroke-width="1.5"/>
+          </g>
+        </svg>
+        <div class="instruments">
+          <div class="tray"><svg id="weights" viewBox="0 0 300 125" aria-label="小车质量，黄铜砝码托盘"></svg><p id="trayHint">拖砝码到车上，或轻点砝码</p></div>
+          <div class="lever-stand">
+            <button id="frictionLever" role="switch" aria-checked="false" aria-label="毛毡摩擦轨道">
+              <svg viewBox="0 0 246 108" aria-hidden="true">
+                <ellipse cx="123" cy="94" rx="123" ry="14" fill="url(#shadow)"/>
+                <rect x="4" y="25" width="238" height="73" rx="14" fill="url(#walnut)" stroke="#5e351c"/>
+                <rect x="5" y="28" width="236" height="68" rx="14" fill="url(#grain)"/>
+                <rect x="5" y="10" width="236" height="71" rx="14" fill="url(#walnutTop)" stroke="#663d23"/>
+                <rect x="14" y="16" width="218" height="59" rx="10" fill="url(#gilt)" stroke="#774722"/>
+                <rect x="19" y="20" width="208" height="51" rx="8" fill="url(#steel)" stroke="#895f26"/>
+                <rect x="19" y="20" width="208" height="51" rx="8" fill="url(#brushed)"/>
+                <text x="46" y="51">光滑</text><text x="200" y="51">毛毡</text>
+                <rect x="70" y="30" width="106" height="31" rx="15" fill="#352518" stroke="#fff1bf"/>
+                <g id="leverHandle" filter="url(#lift)"><rect x="-20" y="19" width="40" height="49" rx="11" fill="url(#gold)" stroke="#78552c"/><rect x="-16" y="21" width="32" height="42" rx="9" fill="url(#red)" stroke="#872e1b"/><path d="M-9 37H9M-9 42H9M-9 47H9" stroke="#f9b095" stroke-width="2"/></g>
+                <use href="#screw" x="21" y="87"/><use href="#screw" x="225" y="87"/>
+              </svg>
+            </button>
+            <p id="leverHint">拨一拨，换种轨道</p>
+          </div>
+          <aside id="energyCard" class="glass" aria-label="实时能量柱" hidden>
+            <div class="total"><h2>总能量</h2><strong id="totalEnergy"></strong><small>单位：焦耳</small></div>
+            <div class="meter potential"><div><i id="barEp"></i></div><span>势能</span><b id="valueEp"></b></div>
+            <div class="meter kinetic"><div><i id="barEk"></i></div><span>动能</span><b id="valueEk"></b></div>
+            <div class="meter thermal"><div><i id="barEth"></i></div><span>热能</span><b id="valueEth"></b></div>
+            <button class="close" id="btnCloseEnergy" aria-label="收起能量柱">×</button>
+          </aside>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <div class="dock glass">
+        <div id="railControls">
+          <div class="stepper" id="startControls"><button id="btnStartMinus" aria-label="降低起点">−</button><div>起点高度<strong id="startHeight"></strong></div><button id="btnStartPlus" aria-label="升高起点">+</button></div>
+          <div class="stepper" id="hillControls"><button id="btnHillMinus" aria-label="降低山丘">−</button><div>山丘高度<strong id="hillHeight"></strong></div><button id="btnHillPlus" aria-label="升高山丘">+</button></div>
+          <div class="surface" role="group" aria-label="轨道材质"><button id="btnSmooth" aria-pressed="true">光滑</button><button id="btnFelt" aria-pressed="false">毛毡</button></div>
+        </div>
+        <span class="divider"></span>
+        <button id="btnPlayPause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path id="playIcon" d="M4 2L16 9L4 16Z"/></svg><span id="playText">出发</span></button>
+        <button id="btnSlowMo" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M2 3H4V15H2ZM7 3L17 9L7 15Z"/></svg><span id="slowText">慢放</span></button>
+        <button id="btnReset"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 3V8H7M2 8A7 7 0 1 1 3.5 13"/></svg>重置</button>
+      </div>
+    </footer>
+  </div>
+  <svg id="dragGhost" width="90" height="100" viewBox="-45 -86 90 100" aria-hidden="true" hidden></svg>
+  <dialog id="parentDrawer" aria-labelledby="parentStepTitle">
+    <header><div><small>家长伴学参考</small><h2 id="parentStepTitle"></h2></div><button class="close" id="btnCloseParent" aria-label="关闭家长原理">×</button></header>
+    <div id="parentDrawerContent"></div>
+  </dialog>
+  <script src="./physics.js"></script>
+  <script src="../../shared/woodTexture.js"></script>
+  <script src="../../shared/audio.js"></script>
+  <script src="../../shared/playback.js"></script>
+  <script src="../../shared/lessonShell.js"></script>
+  <script src="../../shared/hints.js"></script>
+  <script src="./lesson.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if (location.protocol !== 'file:') {
+      Promise.resolve().then(() => navigator.serviceWorker?.register('../../sw.js')).catch(() => {});
+    }
+  </script>
+</body>
+</html>

@@ -604,6 +604,7 @@ test('目录与预告无重叠且编号连续；全部正式课 SLUG、磁盘文
     const base = new URL(path, root);
     assert.ok(files.has(base.href));
     for (const [, ref] of html.matchAll(/<(?:link|script)\b[^>]*?(?:href|src)="([^"]+)"/g)) {
+      if (ref.startsWith('data:')) continue;
       assert.ok(files.has(new URL(ref, base).href), ref);
     }
     for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(script);

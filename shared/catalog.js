@@ -4,13 +4,13 @@
   const lessonFiles = ['index.html', 'styles.css', 'physics.js', 'lesson.js', 'app.js'];
   const lessons = [
     { slug: '01-fma', topic: '力与加速度', title: '为什么同样用力，轻车跑得更快？' },
-    { slug: '02-collision', topic: '碰撞与动量', title: '大球撞小球，速度去了哪里？' }
+    { slug: '02-collision', topic: '碰撞与动量', title: '大球撞小球，速度去了哪里？' },
+    { slug: '03-energy', topic: '机械能转化', title: '小车从高处滑下，能冲过更高的山丘吗？' }
   ].map(item => {
     const files = lessonFiles.map(name => `lessons/${item.slug}/${name}`);
     return { ...item, number: parseInt(item.slug, 10), href: './' + files[0], files };
   });
   const upcoming = [
-    { number: 3, title: '能量过山车' },
     { number: 4, title: '斜坡与摩擦' },
     { number: 5, title: '弹簧与弹力' },
     { number: 6, title: '圆周与摆动' }
