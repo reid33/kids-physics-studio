@@ -256,6 +256,15 @@ test('步骤 4：同一次迎面粘合开关图表均正确描述总动量为零
   assert.doesNotMatch(hidden, /金线/);
 });
 
+test('步骤 5：零初速静止结束后只提示调大蓝球初速，不建议改变橙球', () => {
+  const sim = createSimulation({ ...lesson.STEPS[4].preset, v1: 0 });
+  assert.equal(lesson.feedback(4, sim), '');
+  stepExactSeconds(sim, 1);
+  assert.ok(sim.finished && !sim.collision);
+  assert.equal(lesson.feedback(4, sim), '蓝球还没出发呢！先把蓝球的出发速度调大一点再试试。');
+  assert.match(lesson.feedback(1, sim), /让橙球朝左走/);
+});
+
 test('步骤 5：逐项提醒误改的条件，多项错误同时可见，恢复后才判成功', () => {
   const preset = { ...lesson.STEPS[4].preset, v1: 6 };
   const changes = { m1: 3, m2: 4, v2: 1, e: 0 };

@@ -102,6 +102,7 @@
     });
     const front = winding(true);
     $('launcher').setAttribute('aria-valuenow', v);
+    $('launcher').setAttribute('aria-label', v === 8 ? '向右推调速发射器减小蓝球出发速度' : '向左拉调速发射器增加蓝球出发速度');
     $('launcher').innerHTML = `
       <rect x="64" y="88" width="210" height="123" fill="transparent"/>
       <g filter="url(#lift)">
@@ -125,8 +126,8 @@
           <path d="M-10 99H10M-10 103H10M-10 107H10" stroke="#795522" opacity=".6"/>
         </g>
       </g>
-      ${loaded && ui.hintsEnabled ? `<g id="launcherHint"><path d="M254 75H150L158 68M150 75L158 82" fill="none" stroke="#957038" stroke-width="2" stroke-linecap="round"/>
-        <text x="201" y="63" fill="#78522c" font-size="15" text-anchor="middle" font-weight="700">向左拉 · 加速</text></g>` : ''}`;
+      ${loaded && ui.hintsEnabled ? `<g id="launcherHint"><path d="${v === 8 ? 'M150 75H254L246 68M254 75L246 82' : 'M254 75H150L158 68M150 75L158 82'}" fill="none" stroke="#957038" stroke-width="2" stroke-linecap="round"/>
+        <text x="201" y="63" fill="#78522c" font-size="15" text-anchor="middle" font-weight="700">${v === 8 ? '向右推 · 减速' : '向左拉 · 加速'}</text></g>` : ''}`;
   }
 
   function buildBall(key) {
@@ -365,7 +366,7 @@
   }
 
   function drawFeedback() {
-    const result = ui.cradle ? lesson.cradleFeedback(cradle) : lesson.feedback(ui.stepIndex, sim, ui.prediction, ui.showChart);
+    const result = ui.cradle ? lesson.cradleFeedback(cradle) : lesson.feedback(ui.stepIndex, sim, ui.prediction, ui.showChart, !!shell);
     if (shell) shell.feedback(result, context());
     else {
       $('lessonFeedback').textContent = result;
@@ -379,7 +380,7 @@
     const ctx = context();
     const headline = ctx.free ? '你配好了一组新实验！两颗球会怎么走呢？'
       : (!ui.showChart && step.headlineWithoutChart) || step.headline;
-    const prompt = ctx.free ? '按「发射」看看，点上面的步骤可以摆回原样。' : step.childPrompt;
+    const prompt = ctx.free ? '按「发射」看看，点上面的步骤可以摆回原样。' : (!shell && step.fallbackPrompt) || step.childPrompt;
     if (shell) shell.render({ step, index: ui.cradle ? -1 : ui.stepIndex, context: ctx, headline, prompt });
     else {
       $('lessonHeadline').textContent = headline;
@@ -443,7 +444,8 @@
       });
     }
     const api = window.LabHints;
-    hints = api?.create?.({ slug: '02-collision', hints: lesson.HINTS, context, anchors: {
+    const slug = lesson.SLUG || window.location?.pathname.split('/').at(-2) || 'lesson';
+    hints = api?.create?.({ slug, hints: lesson.HINTS, context, anchors: {
       guesses() {
         const choices = Array.from(all('[data-predict]'), api.rectAnchor).filter(Boolean);
         if (!choices.length) return null;
@@ -460,6 +462,7 @@
       handle: () => api.svgAnchor($('launcherHandle'), 0, 100, 15),
       // 只示范手势方向，距离固定，不把答案编码进滑动终点。
       pullLeft: () => api.svgAnchor($('launcherHandle'), -40, 100),
+      pullRight: () => api.svgAnchor($('launcherHandle'), 40, 100),
       bob1: () => api.svgAnchor($('bob0'), 0, 0, 42),
       bob2: () => api.svgAnchor($('bob1'), 0, 0, 42),
       lifted: () => api.svgAnchor($('cradleSvg'), hingeX(0) - 207, bobY - 137, 42)
@@ -727,8 +730,9 @@
   }
 
   function previewLauncher(v1) {
-    sim = K.createSimulation({ ...drag.before.sim.initial, v1 });
-    ui.prediction = null;
+    const { before, baseV } = drag;
+    sim = v1 === baseV ? before.sim : K.createSimulation({ ...before.sim.initial, v1 });
+    ui.prediction = v1 === baseV ? before.prediction : null;
     $('impact').replaceChildren();
     $('endPad').classList.remove('cushion');
     redraw();
@@ -753,6 +757,8 @@
       $('dragGhost').innerHTML = weight(drag.mass);
     } else if (target.id === 'launcher') {
       drag.kind = 'launcher';
+      // 发射后滑柄已回到右端，历史初速只用于还原实验，不能作为拖动起点。
+      drag.baseV = before.sim.t > 0 ? 0 : before.sim.initial.v1;
     } else {
       drag.kind = 'cradle';
       drag.count = Number(target.dataset.pull);
@@ -776,8 +782,9 @@
       const hit = hitBall(event);
       for (const key of ['A', 'B']) $('ball' + key).classList.toggle('target', key === hit);
     } else if (drag.kind === 'launcher') {
-      const v = clamp(Math.round(drag.before.sim.initial.v1 - dx / handleStep), 0, 8);
-      if (v !== sim.initial.v1) previewLauncher(v);
+      const v = clamp(Math.round(drag.baseV - dx / handleStep), 0, 8);
+      const visibleV = sim === drag.before.sim ? drag.baseV : sim.initial.v1;
+      if (v !== visibleV) previewLauncher(v);
     } else {
       const left = hingeX(drag.count - 1) - p.x + drag.offsetX;
       const down = p.y - hingeY - drag.offsetY;
@@ -848,11 +855,15 @@
     $('labStage').addEventListener('pointerdown', startDrag);
     window.addEventListener('pointermove', moveDrag);
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) window.addEventListener(type, endDrag);
+    const cancelOnResize = () => { if (drag) cancelDrag(true); };
+    window.addEventListener('resize', cancelOnResize);
+    window.addEventListener('orientationchange', cancelOnResize);
     $('labStage').addEventListener('keydown', event => {
       const target = event.target;
       if (target.id === 'launcher' && event.key.startsWith('Arrow')) {
         event.preventDefault();
-        setBallVelocity('A', sim.initial.v1 + (['ArrowLeft', 'ArrowUp'].includes(event.key) ? 1 : -1));
+        const nextV = clamp(sim.initial.v1 + (['ArrowLeft', 'ArrowUp'].includes(event.key) ? 1 : -1), 0, 8);
+        if (nextV !== sim.initial.v1) setBallVelocity('A', nextV);
       }
       if (!['Enter', ' '].includes(event.key) || !target.matches('g[role=button]')) return;
       event.preventDefault();

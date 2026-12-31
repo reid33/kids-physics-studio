@@ -1,6 +1,7 @@
 (function () {
   'use strict';
 
+  const SLUG = '02-collision';
   const equal = { m1: 1, v1: 4, m2: 1, v2: 0, e: 1 };
   const light = { ...equal, m2: 2 };
   const heavy = { ...equal, m1: 3 };
@@ -12,6 +13,7 @@
       id: 'predict', shortTitle: '先猜一猜', preset: equal, timeScale: .5,
       headline: '咔哒！两个一样重的球撞上，蓝球会怎样？',
       childPrompt: '橙球在等蓝球。先选一个猜想，再按「发射」看看吧！',
+      fallbackPrompt: '先猜猜蓝球会怎么走，再按「发射」看看吧！',
       predictions,
       actions: [...Object.entries(predictions).map(([value, label]) => ({
         type: 'predict', label, value, data: { predict: value }, when: c => !c.free,
@@ -26,6 +28,7 @@
       id: 'mass', shortTitle: '轻重对撞', preset: light, showVelocity: true,
       headline: '小球碰到大球，会掉头吗？',
       childPrompt: '试完「轻撞重」，再试「重撞轻」。留意绿色箭头指向哪边。',
+      fallbackPrompt: '拖砝码给小球换个重量，再按「发射」看看绿色箭头指向哪边。',
       choices,
       actions: [...choices.map(choice => ({ ...choice, type: 'reset', pressed: c => matches(c.initial, choice.preset) })), next],
       goal: '只改质量组合，比较碰后方向和快慢。把向右说成正，向左说成负。',
@@ -105,8 +108,11 @@
       when: c => c.stepId === 'predict' && !c.started && !!c.prediction },
     { id: 'weight', mode: 'collision', type: 'drag', label: '拖到球上', from: 'weight3', to: 'orange', glow: 'orange',
       when: c => !c.selectedMass && c.initial?.m2 !== 3 && (c.stepId === 'mass' || (c.stepId === 'predict' && c.observed)) },
+    // 两个方向只代表一次调速手势，共用完成记录。仅在滑柄拉满时换向。
     { id: 'speed', mode: 'collision', type: 'slide', label: '向左拉', from: 'handle', to: 'pullLeft',
-      when: challenge },
+      when: c => challenge(c) && c.initial.v1 < 8 },
+    { id: 'speed', mode: 'collision', type: 'slide', label: '向右推', from: 'handle', to: 'pullRight',
+      when: c => challenge(c) && c.initial.v1 === 8 },
     { id: 'challengeLaunch', mode: 'collision', type: 'tap', label: '点发射', from: 'play',
       when: (c, seen) => challenge(c) && !c.started && seen('speed') },
     { id: 'swing', mode: 'cradle', type: 'arc', label: '拉起松手', from: 'bob1', to: 'lifted',
@@ -127,12 +133,13 @@
     return `拉起${amount} → 另一边荡起${amount} · 撞击传递动量`;
   }
 
-  function feedback(index, sim, prediction, showChart = STEPS[index].showChart) {
+  function feedback(index, sim, prediction, showChart = STEPS[index].showChart, hasActions = true) {
     const { initial, collision, finished } = sim;
     const step = STEPS[index];
     if (step.id === 'challenge') {
       const issue = challengeIssue(initial);
-      if (issue) return `${issue}。点「恢复挑战」再试试！`;
+      if (issue) return `${issue}。` + (hasActions ? '点「恢复挑战」再试试！' : '点上方当前步骤重新开始。');
+      if (finished && !collision) return '蓝球还没出发呢！先把蓝球的出发速度调大一点再试试。';
     }
     if (!collision) return finished ? '这次没碰上。让蓝球快一点，或让橙球朝左走试试！' : '';
     const { v1, v2, totalMomentum } = collision.after;
@@ -156,7 +163,7 @@
     return `${blue}！撞后蓝球 ${v1.toFixed(2)} m/s，橙球 ${v2.toFixed(2)} m/s。`;
   }
 
-  const lesson = { STEPS, CRADLE, THEORY, HINTS, feedback, cradleFeedback, cradleReading, matches };
+  const lesson = { SLUG, STEPS, CRADLE, THEORY, HINTS, feedback, cradleFeedback, cradleReading, matches };
   if (typeof window !== 'undefined') window.CollisionLesson = lesson;
   if (typeof module !== 'undefined' && module.exports) module.exports = lesson;
 })();

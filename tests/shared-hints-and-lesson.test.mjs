@@ -14,7 +14,7 @@ const read = path => readFileSync(new URL(path, root), 'utf8');
 const first = { mode: 'collision', stepId: 'predict', initial: lesson.STEPS[0].preset };
 const challenge = { ...first, stepId: 'challenge', initial: lesson.STEPS[4].preset };
 const cradle = { mode: 'cradle', count: 0, transfers: 0 };
-const make = (storage, slug = '02-collision') => createState({ slug, hints: lesson.HINTS, storage });
+const make = (storage, slug = lesson.SLUG) => createState({ slug, hints: lesson.HINTS, storage });
 
 test('LabHints 可作浏览器全局对象、CJS 默认导出和 ESM 命名导出', () => {
   const window = {};
@@ -78,7 +78,7 @@ test('按课持久化；关闭连静态提示一起隐藏，重新打开只重�
   state.complete('pair');
   assert.equal(make(storage).select(cradle), null);
   assert.equal(make(storage).select(first), null);
-  assert.ok(data.has('hints:02-collision'));
+  assert.ok(data.has(`hints:${lesson.SLUG}`));
   assert.equal(make(storage, '03-energy').select(first).id, 'predict');
   state.setEnabled(false, 'cradle');
   const next = make(storage);
@@ -144,7 +144,7 @@ test('播放截断长帧再慢放，后台自动停表，恢复时不补算后�
 });
 
 // 只替代 DOM 的输入输出端口，用真实控制器验证教学开关和拖动事务。
-function mountLesson(withHints = false) {
+function mountLesson(withHints = false, { withShell = true, config = lesson } = {}) {
   const nodes = new Map();
   function node(id) {
     const attrs = new Map();
@@ -153,6 +153,7 @@ function mountLesson(withHints = false) {
       setAttribute: (key, value) => attrs.set(key, value), getAttribute: key => attrs.get(key), removeAttribute: key => attrs.delete(key),
       toggleAttribute(key, value) { this[key] = value; },
       append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; },
+      appendChild(item) { this.children.push(item); return item; },
       addEventListener(type, fn) { this[type] = fn; }, closest() { return this; },
       createSVGPoint: () => ({ matrixTransform() { return this; } }),
       getScreenCTM: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse() {} }),
@@ -169,21 +170,52 @@ function mountLesson(withHints = false) {
   const document = { getElementById: get, querySelector: get, createElement: () => node(), addEventListener() {},
     body: { appendChild(layer) { nodes.set('layer', layer); } },
     querySelectorAll: selector => selector === '[data-predict]' ? get('stepActions').children.filter(b => b.dataset.predict) : [] };
-  const window = { ...node(), document, CollisionKernel: kernel, CollisionLesson: lesson,
+  const saved = new Map();
+  const window = { ...node(), document, CollisionKernel: kernel, CollisionLesson: config,
+    location: { pathname: '/lab/lessons/from-folder/index.html' },
     requestAnimationFrame: () => 1, cancelAnimationFrame() {} };
   const env = vm.createContext({ window, document, clearInterval, performance, innerWidth: 1280,
+    localStorage: { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value) },
     getComputedStyle: () => ({ pointerEvents: 'none' }),
     requestAnimationFrame: window.requestAnimationFrame, cancelAnimationFrame: window.cancelAnimationFrame });
   if (withHints) vm.runInContext(read('shared/hints.js'), env);
-  for (const file of ['shared/playback.js', 'shared/lessonShell.js', 'lessons/02-collision/app.js']) {
+  if (withShell) vm.runInContext(read('shared/lessonShell.js'), env, { filename: 'shared/lessonShell.js' });
+  for (const file of ['shared/playback.js', `lessons/${lesson.SLUG}/app.js`]) {
     vm.runInContext(read(file), env, { filename: file });
   }
   function pointer(type, target, x, y) {
     const handler = type === 'pointerdown' ? get('labStage')[type] : window[type];
     handler({ type, target, clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', button: 0, preventDefault() {} });
   }
-  return { lab: window.__COLLISION_LAB__, get, pointer };
+  return { lab: window.__COLLISION_LAB__, get, pointer, window, saved };
 }
+
+test('课程 SLUG 与正式目录一致；复制模板后提示按新 SLUG 隔离，缺省时取目录名', () => {
+  assert.equal(lesson.SLUG, catalog.lessons.find(item => item.number === 2).slug);
+  for (const slug of [lesson.SLUG, '03-copy', undefined]) {
+    const { lab, saved } = mountLesson(true, { config: { ...lesson, SLUG: slug } });
+    lab.setHintsEnabled(false);
+    assert.deepEqual([...saved.keys()], [`hints:${slug || 'from-folder'}`]);
+  }
+});
+
+test('缺少教学栏脚本时，猜想、轻重和挑战反馈只引用仍可用的控件', () => {
+  const { lab, get } = mountLesson(true, { withShell: false });
+  assert.equal(lab.getHintState().activeId, null);
+  assert.doesNotMatch(get('lessonPrompt').textContent, /先选|选一个猜想/);
+  assert.match(get('lessonPrompt').textContent, /发射/);
+  const tabs = get('stepTabs').children;
+  tabs[1].onclick();
+  assert.doesNotMatch(get('lessonPrompt').textContent, /「轻撞重」|「重撞轻」/);
+  assert.match(get('lessonPrompt').textContent, /拖砝码/);
+  tabs[4].onclick();
+  lab.setBallVelocity('B', 1);
+  assert.match(get('lessonFeedback').textContent, /橙球要先停着.*当前步骤/);
+  assert.doesNotMatch(get('lessonFeedback').textContent, /恢复挑战/);
+  tabs[4].onclick();
+  assert.equal(lab.getSnapshot().initial.v2, 0);
+  assert.equal(get('lessonFeedback').hidden, true);
+});
 
 test('步骤 1：猜想只显示整组呼吸框，换行后仍覆盖全部选项，胶囊在下方居中', () => {
   const { lab, get } = mountLesson(true);
@@ -240,7 +272,7 @@ test('步骤 5：调速示范距离与答案无关，调高、调低、调到或
   const { lab, get } = mountLesson(true);
   lab.selectLessonStep(4);
   const demo = get('.hint-path').getAttribute('d');
-  for (const v of [3, 5, 6, 7, 8, 0]) {
+  for (const v of [3, 5, 6, 7, 0]) {
     lab.setBallVelocity('A', v);
     assert.ok(lab.getHintState().completed.includes('speed'));
     assert.equal(lab.getHintState().activeId, 'challengeLaunch');
@@ -250,6 +282,23 @@ test('步骤 5：调速示范距离与答案无关，调高、调低、调到或
     assert.equal(lab.getHintState().activeId, 'speed');
     assert.equal(get('.hint-path').getAttribute('d'), demo);
   }
+});
+
+test('步骤 5：8 m/s 到顶时重播改向右推，与左拉共用 speed 进度', () => {
+  const { lab, get } = mountLesson(true);
+  lab.selectLessonStep(4);
+  lab.setBallVelocity('A', 8);
+  assert.equal(lab.getHintState().activeId, 'challengeLaunch');
+  lab.setHintsEnabled(false);
+  lab.setHintsEnabled(true);
+  assert.equal(lab.getHintState().activeId, 'speed');
+  assert.equal(lab.getHintState().label, '向右推');
+  const [x, y, endX, endY] = get('.hint-path').getAttribute('d').match(/-?[\d.]+/g).map(Number);
+  assert.ok(endX > x && endY === y);
+  assert.match(get('launcher').innerHTML, /向右推 · 减速/);
+  get('btnVelocityAMinus').onclick();
+  assert.equal(lab.getHintState().activeId, 'challengeLaunch');
+  assert.match(get('launcher').innerHTML, /向左拉 · 加速/);
 });
 
 test('步骤 5：步骤 1 的发射、调速不消耗挑战提示，调回预设后发射也只提示一次', () => {
@@ -414,10 +463,73 @@ test('发射器轻触、纵向移动、拖回原速度均完整保留已有碰�
     pointer('pointerup', launcher, 200, 100);
     assert.deepEqual(lab.getSnapshot(), before);
   }
-  pointer('pointerdown', launcher, 200, 100);
-  pointer('pointerup', launcher, 176, 100);
-  assert.equal(lab.getSnapshot().initial.v1, 6);
+  for (const dx of [18, -48]) {
+    pointer('pointerdown', launcher, 254, 100);
+    pointer('pointerup', launcher, 254 + dx, 100);
+    assert.deepEqual(lab.getSnapshot(), before);
+  }
+});
+
+test('发射后再拉滑柄从可见零位逐档跟手，发射前仍相对当前初速调节', () => {
+  const { lab, get, pointer } = mountLesson();
+  lab.selectLessonStep(4);
+  lab.setBallVelocity('A', 7);
+  assert.ok(lab.stepExactSeconds(2).finished);
+  const launcher = get('launcher');
+  launcher.ownerSVGElement = get('labSvg');
+  const handleX = () => Number(launcher.innerHTML.match(/id="launcherHandle" transform="translate\((\d+)/)[1]);
+  assert.equal(handleX(), 254);
+  pointer('pointerdown', launcher, 254, 100);
+  for (const v of [1, 2, 3, 4, 5, 6, 7, 8, 3]) {
+    const x = 254 - 12 * v;
+    pointer('pointermove', launcher, x, 100);
+    assert.equal(handleX(), x);
+    assert.equal(lab.getSnapshot().initial.v1, v);
+  }
+  pointer('pointerup', launcher, 218, 100);
+  assert.equal(lab.getSnapshot().initial.v1, 3);
   assert.equal(lab.getSnapshot().collision, null);
+  pointer('pointerdown', launcher, 218, 100);
+  pointer('pointerup', launcher, 206, 100);
+  assert.equal(lab.getSnapshot().initial.v1, 4);
+  assert.equal(handleX(), 206);
+});
+
+test('缩放或旋转时撤销拖动、恢复播放，迟到的松手事件不再提交预览', () => {
+  const { lab, get, pointer, window } = mountLesson();
+  const launcher = get('launcher');
+  launcher.ownerSVGElement = get('labSvg');
+  lab.stepExactSeconds(.7);
+  for (const event of ['resize', 'orientationchange']) {
+    if (event === 'orientationchange') get('btnPlayPause').onclick();
+    const before = lab.getSnapshot();
+    pointer('pointerdown', launcher, 254, 100);
+    pointer('pointermove', launcher, 230, 100);
+    assert.equal(lab.getSnapshot().collision, null);
+    assert.equal(lab.getSnapshot().running, false);
+    window[event]();
+    assert.deepEqual(lab.getSnapshot(), before);
+    pointer('pointerup', launcher, 170, 100);
+    assert.deepEqual(lab.getSnapshot(), before);
+  }
+});
+
+test('键盘在 0 和 8 m/s 边界继续调节不清空碰撞，向有效方向调速才重置', () => {
+  const { lab, get } = mountLesson();
+  const keydown = key => get('labStage').keydown({ target: get('launcher'), key, preventDefault() {} });
+  for (const v of [0, 8]) {
+    lab.setBallVelocity('A', v);
+    lab.setBallVelocity('B', v === 0 ? -3 : 0);
+    const before = lab.stepExactSeconds(.7);
+    assert.ok(before.collision && before.ghosts.length);
+    for (const key of v === 0 ? ['ArrowRight', 'ArrowDown'] : ['ArrowLeft', 'ArrowUp']) {
+      keydown(key);
+      assert.deepEqual(lab.getSnapshot(), before);
+    }
+    keydown(v === 0 ? 'ArrowLeft' : 'ArrowRight');
+    assert.equal(lab.getSnapshot().initial.v1, v === 0 ? 1 : 7);
+    assert.equal(lab.getSnapshot().collision, null);
+  }
 });
 
 test('触屏砝码上移 52px，落空恢复原播放状态，命中才换质量', () => {
@@ -461,55 +573,98 @@ test('目录只开放前两课；预告无链接，全部页面依赖均在离�
   }
 });
 
-test('SW v3 按模块预缓存：单课缺文件仍安装、保留同组其他项，离线时命中子目录与查询别名', async () => {
+function mountWorker() {
   const scope = 'https://example.test/lab/';
   const prefix = `little-physics:${scope}:`;
   const handlers = {};
-  const cached = new Set(), groups = [], removed = [];
-  const missing = scope + 'lessons/01-fma/app.js';
-  let skipped = false, claimed = false;
+  const cached = new Map(), groups = [], removed = [], failed = new Set();
+  const status = { skipped: false, claimed: false };
   const self = {
     registration: { scope }, addEventListener(type, fn) { handlers[type] = fn; },
-    skipWaiting() { skipped = true; }, clients: { claim() { claimed = true; } }
+    skipWaiting() { status.skipped = true; }, clients: { claim() { status.claimed = true; } }
   };
   const cache = {
     async addAll(requests) {
       const urls = Array.from(requests, r => r.url);
       groups.push(urls);
-      if (urls.includes(missing)) throw Error('404');
-      urls.forEach(url => cached.add(url));
+      if (urls.some(url => failed.has(url))) throw Error('offline');
+      urls.forEach(url => cached.set(url, url));
     },
     async add({ url }) {
-      if (url === missing) throw Error('404');
-      cached.add(url);
+      if (failed.has(url)) throw Error('offline');
+      cached.set(url, url);
     },
-    async match(url) { return cached.has(url) ? new Response(url) : null; }
+    async put(url, response) { cached.set(url, await response.text()); },
+    async match(url) { return cached.has(url) ? new Response(cached.get(url)) : null; }
   };
   const caches = {
-    async open(name) { assert.equal(name, prefix + 'v3'); return cache; },
-    async keys() { return [prefix + 'v2', prefix + 'v3', 'another-site']; },
-    async delete(name) { removed.push(name); }
+    async open(name) {
+      if (name === current) return cache;
+      const entries = old.get(name);
+      return { async match(url) { return entries.has(url) ? new Response(entries.get(url)) : null; } };
+    },
+    async keys() { return [...old.keys(), current]; },
+    async delete(name) { removed.push(name); return old.delete(name); }
   };
   const env = vm.createContext({ self, caches, URL, Request, Response,
     importScripts(path) { vm.runInContext(read(path), env); }, fetch: async () => { throw Error('offline'); } });
   vm.runInContext(read('sw.js'), env);
+  // 读取实际运行的版本号，升级缓存时不用同步修改测试中的版本字符串。
+  const current = vm.runInContext('cacheName', env);
+  assert.ok(current.startsWith(prefix));
+  const version = current.slice(prefix.length);
+  assert.match(version, /^v\d+$/);
+  assert.ok(read('LESSON_TEMPLATE.md').includes(`little-physics:<注册作用域>:${version}`));
+  const previous = prefix + 'v' + (Number(version.slice(1)) - 1);
+  const older = prefix + 'v' + (Number(version.slice(1)) - 2);
+  const old = new Map([[older, new Map()], [previous, new Map()], ['another-site', new Map()]]);
   function dispatch(type, request) {
     let result;
     const capture = promise => { result = promise; };
     handlers[type]({ request, waitUntil: capture, respondWith: capture });
     return result;
   }
+  return { scope, dispatch, old, previous, older, failed, cached, groups, removed, status };
+}
+
+test('SW 按模块预缓存：单课缺文件仍安装、保留同组其他项，离线时命中子目录与查询别名', async () => {
+  const { scope, dispatch, previous, older, failed, cached, groups, removed, status } = mountWorker();
+  const missing = scope + 'lessons/01-fma/app.js';
+  failed.add(missing);
   await dispatch('install');
-  assert.ok(skipped);
+  assert.ok(status.skipped);
   assert.deepEqual(groups, catalog.modules.map(files => files.map(f => scope + f)));
   assert.equal(cached.size, catalog.modules.flat().length - 1);
   assert.equal(cached.has(missing), false);
   await dispatch('activate');
-  assert.ok(claimed);
-  assert.deepEqual(removed, [prefix + 'v2']);
+  assert.ok(status.claimed);
+  assert.deepEqual(removed, [older, previous]);
   for (const path of ['', 'lessons/01-fma/', 'lessons/02-collision/', 'shared/hints.js']) {
     const response = await dispatch('fetch', new Request(scope + path + '?source=home'));
     assert.equal(await response.text(), scope + path + (path.endsWith('.js') ? '' : 'index.html'));
   }
   assert.equal(dispatch('fetch', new Request(scope + 'other.html')), undefined);
+});
+
+test('SW 升级中途断网：缺失资源逐项继承，旧缓存清理后仍可离线打开课程', async () => {
+  const { scope, dispatch, old, previous, older, failed, cached } = mountWorker();
+  const page = `${scope}lessons/${lesson.SLUG}/index.html`;
+  const script = `${scope}lessons/${lesson.SLUG}/app.js`;
+  const style = `${scope}lessons/${lesson.SLUG}/styles.css`;
+  const shared = scope + 'shared/lessonShell.js';
+  for (const url of [page, script, shared]) failed.add(url);
+  old.get(older).set(page, '更旧的课程页').set(script, '仅更旧版本保留的脚本');
+  old.get(previous).set(page, '上版课程页').set(style, '过期样式').set(shared, '上版共享教学栏');
+  old.get('another-site').set(page, '无关缓存');
+  await dispatch('install');
+  assert.equal(cached.get(page), '上版课程页');
+  assert.equal(cached.get(script), '仅更旧版本保留的脚本');
+  assert.equal(cached.get(shared), '上版共享教学栏');
+  assert.equal(cached.get(style), style);
+  await dispatch('activate');
+  assert.deepEqual([...old.keys()], ['another-site']);
+  const offline = url => dispatch('fetch', new Request(url)).then(response => response.text());
+  assert.equal(await offline(`${scope}lessons/${lesson.SLUG}/?offline`), '上版课程页');
+  assert.equal(await offline(script), '仅更旧版本保留的脚本');
+  assert.equal(await offline(shared), '上版共享教学栏');
 });
