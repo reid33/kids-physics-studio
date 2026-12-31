@@ -1,6 +1,6 @@
 # 小小物理实验台 · 示范课模板
 
-第 2 课 `lessons/02-collision/` 是第 3～6 课的接入样例。项目使用原生 HTML、CSS、经典脚本和 SVG，无构建步骤。首页和第 1 课也使用公共木纹；第 1 课保留自己的教学栏和仿真控制器。
+第 2 课 `lessons/02-collision/` 是第 3～6 课的接入样例。项目使用原生 HTML、CSS、经典脚本和 SVG，无构建步骤。第 1 课与第 2 课均已接入 `shared/` 公共木纹、教学栏、透明提示、音效与播放时钟。
 
 ## 目录与加载顺序
 
@@ -8,7 +8,7 @@
 index.html                         首页插图模板、课程卡片渲染、注册 ./sw.js
 home.css                           目录与「准备中」徽标
 manifest.webmanifest               主屏幕配置
-sw.js                              v4，网络优先，离线回退与升级继承
+sw.js                              v5，网络优先，核心底座原子升级与单课同版本整组继承
 shared/
   catalog.js                       正式课、预告及分组资源清单
   woodTexture.js                   蜂蜜橡木台面
@@ -61,12 +61,12 @@ tests/
 
 复制新课模板时，**同步修改 `lesson.js` 导出的 `SLUG` 和 `shared/catalog.js` 的 `lessons` 条目**，两者须与课程目录名一致（示范课为 `02-collision`）。`app.js` 用 `lesson.SLUG` 区分提示进度，缺省时优先取所在目录名。正式课登记 `{ slug, topic, title }`，编号取自 `slug` 的数字前缀。`upcoming` 只含 `{ number, title }`。首页插图分别用 `data-lesson-art="02-collision"`、`data-preview-art="3"` 这样的模板标识。预告不生成链接。新课开放时同步移出预告、提供正式插图，并确认运行文件齐全。
 
-`sw.js` 通过 `importScripts` 读取 `LabCatalog.modules`，当前缓存名为 `little-physics:<注册作用域>:v4`。首页、共享文件、每个正式课各自一组；安装使用 `Promise.allSettled`，失败的组逐文件补缓存。单文件联网失败且当前缓存未命中时，从最近创建的 `little-physics:` 旧缓存开始，按完整 URL 查找可用响应并写入新缓存。激活时只清理本注册作用域的旧版本。目录脚本缺失时仅预缓存首页组。GET 仅处理清单中的 URL，目录请求补 `index.html`，缓存键忽略查询参数。页面调用共享模块时要判空；示范课可降级为静态提示、简化步骤栏、定时器播放或静音。
+`sw.js` 通过 `importScripts` 读取 `LabCatalog.modules`，当前缓存名为 `little-physics:<注册作用域>:v5`。首页、共享文件、每个正式课各自一组。**核心底座（首页 + `shared/`）必须整组原子拉取成功**，否则中止安装、保留用户原有完整离线缓存。各独立课程也按整课原子缓存：新版全部文件拉齐才写入；若某课升级中途断网，仅在单一旧缓存内整课文件完整时才同版本整组继承（绝不跨版本混拼 HTML 与 JS），新课首次缺文件时不留残缺入口。激活时只清理本注册作用域的旧版本。目录脚本缺失时仅预缓存首页组。GET 仅处理清单中的 URL，目录请求补 `index.html`，缓存键忽略查询参数。页面调用共享模块时要判空；示范课可降级为静态提示、简化步骤栏、定时器播放或静音。
 
-第 2 课公开 `window.__COLLISION_LAB__`：
+每节正式课统一挂出通用验收别名 `window.__LAB__`（同时保留课程专属名如 `window.__FMA_LAB__`、`window.__COLLISION_LAB__`），以便 `tools/verify-browser.mjs` 统一执行自动化验收。第 2 课接口包含：
 
 - `getSnapshot()` 返回独立快照，包含 `t`、`running`、`timeScale`、`mode`、`stepIndex`、`stepId`、`ui`、`prediction`、`guideCollapsed`、`parentDrawerOpen`、初始参数、两球、碰撞、历史、残影和 `cradle` 等字段。`stepExactSeconds(seconds)` 暂停后按仿真秒数精确推进，返回快照。
 - `selectLessonStep(index)` 使用 `0`～`4`；`setBallMass(which, mass)`、`setBallVelocity(which, v)` 可用 `A` / `B` 指定球；`setRestitution(e)` 接受 `1` 或 `0`。`toggleCradle(on)` 切换模式，`pullCradleBalls(count)` 拉起 `1`、`2` 或 `3` 颗并开始播放。
 - `getHintState()` 返回 `enabled`、`staticVisible`、`completed`、`visible`、`activeId`、`type`、`label`、`guideCollapsed`。`setHintsEnabled(on)` 控制玩法提示，`setGuideCollapsed(on)` 控制讲解折叠。
 
-运行 `node --test tests/collision-physics.test.mjs tests/shared-hints-and-lesson.test.mjs`，逐个对 `.js` 文件运行 `node --check`。宿主机再用桌面 `1280×800` 与 iPad 横屏 `1194×834` 检查构图、触控、减少动态效果和离线回访。
+运行 `node --test tests/*.test.mjs`、`node tools/check-release.mjs` 与 `node tools/verify-browser.mjs`，并用 `read_file` 审阅桌面 `1280×800` 与模拟 iPad 横屏 `1194×834` 截图（含构图、触控、同值不重置、减少动态效果和离线回访），上线后再按 `docs/IPAD_KID_CHECKLIST.md` 完成 2 分钟实体 iPad 与儿童试玩核验。

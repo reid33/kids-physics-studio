@@ -650,7 +650,12 @@
   }
 
   function setBallMass(which, mass) {
-    resetRail({ ['m' + ballNumber(which)]: mass });
+    const key = 'm' + ballNumber(which);
+    if (sim.initial[key] === mass) {
+      chooseMass(null);
+      return;
+    }
+    resetRail({ [key]: mass });
   }
 
   function recordSpeedChange(before) {
@@ -659,13 +664,16 @@
 
   function setBallVelocity(which, v) {
     const n = ballNumber(which);
+    const clamped = n === 1 ? clamp(v, 0, 8) : clamp(v, -4, 4);
+    if (sim.initial['v' + n] === clamped) return;
     const before = sim.initial.v1;
-    resetRail({ ['v' + n]: n === 1 ? clamp(v, 0, 8) : clamp(v, -4, 4) });
+    resetRail({ ['v' + n]: clamped });
     if (n === 1) recordSpeedChange(before);
   }
 
   function setRestitution(e) {
     if (![0, 1].includes(e)) throw new RangeError('请选择弹性（1）或粘合（0）');
+    if (sim.initial.e === e) return;
     resetRail({ e });
   }
 
@@ -899,9 +907,11 @@
   buildCradle();
   bindControls();
   selectLessonStep(0);
-  window.__COLLISION_LAB__ = {
+  const labApi = {
     getSnapshot, selectLessonStep, setBallMass, setBallVelocity, setRestitution, toggleCradle, pullCradleBalls,
     getHintState, setHintsEnabled, setGuideCollapsed,
     stepExactSeconds(seconds) { cancelDrag(); pause(); advance(seconds); return getSnapshot(); }
   };
+  window.__COLLISION_LAB__ = labApi;
+  window.__LAB__ = labApi;
 })();

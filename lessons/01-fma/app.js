@@ -59,32 +59,14 @@
   };
 
   const accumulator = { value: 0 };
-  let lastFrameMs = null;
+  let shell = null;
+  let hints = null;
+  let playback = null;
+  let fallbackTimer = null;
 
-  let audioCtx = null;
   function playClink(type) {
-    try {
-      const AudioCtor = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtor) return;
-      if (!audioCtx) audioCtx = new AudioCtor();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type === 'brass' ? 'triangle' : 'sine';
-      const freq = type === 'brass' ? 680 : type === 'remove' ? 420 : 520;
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + 0.08);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.095);
-    } catch (e) {
-      // 忽略静默环境音频限制
-    }
+    if (!window.LabAudio?.play) return;
+    window.LabAudio.play(type === 'brass' ? 'metal' : type === 'remove' ? 'clay' : 'tap');
   }
 
   function svgEl(tag, attrs, parent) {
@@ -961,122 +943,245 @@
     document.getElementById('metricVelB').textContent = (sim.carts.B.finished ? sim.carts.B.finishVelocity : sim.carts.B.v).toFixed(2);
   }
 
-  // ==================== 7. 五步课程引导与家长抽屉 ====================
-  function renderStepTabs() {
-    const host = document.getElementById('stepTabs');
-    clearNode(host);
-    LC.STEPS.forEach(function (step, idx) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'step-tab' + (idx === ui.stepIndex ? ' active' : '');
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('aria-selected', String(idx === ui.stepIndex));
-      btn.setAttribute('data-step-index', String(idx));
-      btn.innerHTML = '<span class="step-num">' + step.num + '</span><span>' + step.shortTitle + '</span>';
-      btn.addEventListener('click', function () {
-        selectLessonStep(idx);
-      });
-      host.appendChild(btn);
-    });
+  // ==================== 7. 五步课程引导、透明提示与家长抽屉 ====================
+  function hintContext() {
+    const step = LC.STEPS[ui.stepIndex];
+    return {
+      mode: 'fma',
+      stepId: step.id,
+      running: sim.running,
+      dragging: !!ui.dragState,
+      drawerOpen: ui.parentDrawerOpen,
+      started: sim.t > 0,
+      prediction: ui.prediction,
+      collapsed: ui.guideCollapsed,
+      canPredict: !!shell,
+      syncForce: sim.syncForce,
+      forceB: sim.carts.B.pushForce,
+      weightsBCount: sim.carts.B.weights.length,
+      showChart: ui.showChart
+    };
   }
 
-  function renderParentDrawerContent() {
-    const step = LC.STEPS[ui.stepIndex];
-    const pg = step.parentGuide;
-    document.getElementById('parentStepTitle').textContent = '第 ' + step.num + ' 步 · ' + step.shortTitle;
+  function groupAnchor(selector) {
+    const boxes = Array.from(document.querySelectorAll(selector))
+      .map(el => el.getBoundingClientRect())
+      .filter(r => r.width > 0 && r.height > 0);
+    if (!boxes.length) return null;
+    const left = Math.min(...boxes.map(r => r.left));
+    const right = Math.max(...boxes.map(r => r.right));
+    const top = Math.min(...boxes.map(r => r.top));
+    const bottom = Math.max(...boxes.map(r => r.bottom));
+    return { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top };
+  }
 
-    const container = document.getElementById('parentDrawerContent');
-    container.innerHTML =
-      '<div class="parent-block">' +
-        '<h3>本步教学目标</h3>' +
-        '<p>' + pg.goal + '</p>' +
-      '</div>' +
-      '<div class="parent-block">' +
-        '<h3>亲子引导提问（先问不急答）</h3>' +
-        '<ul>' + pg.questions.map(function (q) { return '<li>' + q + '</li>'; }).join('') + '</ul>' +
-      '</div>' +
-      '<div class="parent-block">' +
-        '<h3>深入物理原理与数学关系</h3>' +
-        '<p>' + pg.deepPhysics + '</p>' +
-        '<div class="parent-formula-box">牛顿第二定律：F合 = m · a &nbsp;&nbsp;|&nbsp;&nbsp; a = F合 / m = Δv / Δt</div>' +
-      '</div>' +
-      '<div class="parent-block">' +
-        '<h3>7 岁儿童常见误区提示</h3>' +
-        '<p>' + pg.misconception + '</p>' +
-      '</div>' +
-      '<div class="parent-block">' +
-        '<h3>进阶摩擦模型假设说明</h3>' +
-        '<p>本课默认采用水平无摩擦轨道以突出 F = ma 主线；开启「加入摩擦」后，按经典库仑干摩擦计算（g = 9.8 m/s²）：静止时需外推力超过最大静摩擦 μs·m·g 才会启动，滑动后受恒定滑动摩擦 f = μk·m·g。</p>' +
-      '</div>';
+  function syncHintsClass() {
+    const enabled = hints ? hints.getState().enabled : true;
+    document.body.classList.toggle('hints-off', !enabled);
+    if (shell) shell.switches({ hintsEnabled: enabled, collapsed: ui.guideCollapsed });
+  }
+
+  function getHintState() {
+    const base = hints
+      ? hints.getState()
+      : { enabled: true, staticVisible: true, completed: [], visible: false, activeId: null, type: null, label: null };
+    return { ...base, guideCollapsed: ui.guideCollapsed };
+  }
+
+  function setHintsEnabled(on) {
+    if (hints) hints.setEnabled(!!on);
+    syncHintsClass();
+  }
+
+  function setGuideCollapsed(on) {
+    ui.guideCollapsed = !!on;
+    document.getElementById('benchSvgWrap').classList.toggle('guide-collapsed', ui.guideCollapsed);
+    if (shell) {
+      shell.switches({ hintsEnabled: hints ? hints.getState().enabled : true, collapsed: ui.guideCollapsed });
+    } else {
+      const body = document.getElementById('lessonBody');
+      if (body) body.hidden = ui.guideCollapsed;
+      const btn = document.getElementById('btnCollapseGuide');
+      if (btn) {
+        btn.setAttribute('aria-expanded', String(!ui.guideCollapsed));
+        btn.textContent = ui.guideCollapsed ? '展开讲解' : '收起讲解';
+      }
+    }
+    hints?.refresh();
+  }
+
+  function pauseSim() {
+    sim.running = false;
+    playback?.stop();
+    if (fallbackTimer) {
+      clearInterval(fallbackTimer);
+      fallbackTimer = null;
+    }
+  }
+
+  function startSim() {
+    if (sim.running || ui.dragState || document.hidden) return;
+    if (sim.carts.A.finished && sim.carts.B.finished) {
+      PK.resetSimulation(sim);
+      accumulator.value = 0;
+    }
+    sim.running = true;
+    if (LC.STEPS[ui.stepIndex].id === 'predict') hints?.complete('launch');
+    if (LC.STEPS[ui.stepIndex].id === 'fma-challenge' && hints?.seen?.('challengeForce')) {
+      hints.complete('challengeLaunch');
+    }
+    renderScene();
+    if (playback) {
+      playback.start();
+    } else {
+      fallbackTimer = setInterval(() => advanceSim(0.02 * sim.timeScale), 20);
+    }
+  }
+
+  function advanceSim(scaledDt) {
+    if (!sim.running) return;
+    accumulator.value += scaledDt;
+    let guard = 0;
+    while (accumulator.value >= PK.FIXED_DT && guard < 24 && sim.running) {
+      PK.stepFixed(sim, PK.FIXED_DT);
+      accumulator.value -= PK.FIXED_DT;
+      guard++;
+      if (ui.autoPauseAtT !== null && sim.t >= ui.autoPauseAtT) {
+        ui.autoPauseAtT = null;
+        pauseSim();
+        break;
+      }
+    }
+    if (!sim.running) pauseSim();
+    renderScene();
+  }
+
+  function initTeachingModules() {
+    const stepHandlers = {
+      predict(action) {
+        if (sim.running || sim.t > 0) return;
+        ui.prediction = action.value;
+        hints?.complete('predict');
+        playClink('tick');
+        renderScene();
+      },
+      next() {
+        if (ui.stepIndex < LC.STEPS.length - 1) selectLessonStep(ui.stepIndex + 1);
+      },
+      runOneSec() {
+        cancelDrag(false);
+        pauseSim();
+        PK.resetSimulation(sim);
+        accumulator.value = 0;
+        ui.showVelocity = true;
+        ui.showChart = true;
+        ui.autoPauseAtT = 1.0;
+        hints?.complete('oneSec');
+        startSim();
+      },
+      toggleChart() {
+        ui.showChart = !ui.showChart;
+        renderScene();
+      }
+    };
+
+    if (window.LabHints?.create) {
+      hints = window.LabHints.create({
+        slug: LC.SLUG || '01-fma',
+        hints: LC.HINTS || [],
+        context: hintContext,
+        anchors: {
+          guesses: () => groupAnchor('#stepActions button[data-predict]'),
+          play: () => window.LabHints.rectAnchor(document.getElementById('btnPlayPause')),
+          weight1: () => window.LabHints.svgAnchor(document.getElementById('weightTrayGroup'), 154, 48, 22),
+          cartB: () => window.LabHints.svgAnchor(
+            document.getElementById('labSvg'),
+            TRACK_X0 + sim.carts.B.x * PX_PER_M + CART_WIDTH / 2,
+            TRACK_LAYOUT.B.railY - 40,
+            44
+          ),
+          oneSec: () => window.LabHints.rectAnchor(document.getElementById('btnRunOneSec')),
+          forceBPlus: () => window.LabHints.rectAnchor(document.getElementById('btnForceBPlus')),
+          forceBMinus: () => window.LabHints.rectAnchor(document.getElementById('btnForceBMinus'))
+        }
+      });
+    }
+
+    if (window.LabLessonShell?.create) {
+      shell = window.LabLessonShell.create({
+        steps: LC.STEPS,
+        theory: LC.THEORY || [],
+        handlers: stepHandlers,
+        onStep: selectLessonStep,
+        onHints: setHintsEnabled,
+        onCollapse: setGuideCollapsed,
+        beforeOpen() {
+          cancelDrag(false);
+          pauseSim();
+          renderScene();
+        },
+        onDrawerChange(open) {
+          ui.parentDrawerOpen = !!open;
+          hints?.refresh();
+        }
+      });
+    }
+
+    if (window.LabPlayback?.create) {
+      playback = window.LabPlayback.create({
+        advance: advanceSim,
+        getScale: () => sim.timeScale,
+        maxDt: 0.06,
+        onHidden() {
+          cancelDrag(false);
+          pauseSim();
+          renderScene();
+        }
+      });
+    }
   }
 
   function renderLessonBanner() {
     const step = LC.STEPS[ui.stepIndex];
     const snap = getSnapshot();
+    const ctx = hintContext();
+    const fb = LC.feedback ? LC.feedback(ui.stepIndex, snap, ui.prediction, ui.showChart) : (step.getResultFeedback(snap, ui.prediction, ui.showChart) || '');
 
-    document.querySelectorAll('.step-tab').forEach(function (tab, i) {
-      const active = i === ui.stepIndex;
-      tab.classList.toggle('active', active);
-      tab.setAttribute('aria-selected', String(active));
-    });
-
-    document.getElementById('lessonCardBody').classList.toggle('hidden', ui.guideCollapsed);
-    document.getElementById('benchSvgWrap').classList.toggle('guide-collapsed', ui.guideCollapsed);
-    document.getElementById('collapseGuideText').textContent = ui.guideCollapsed ? '展开引导' : '收起引导';
-    document.getElementById('btnCollapseGuide').setAttribute('aria-expanded', String(!ui.guideCollapsed));
-
-    document.getElementById('lessonHeadline').textContent = step.headline;
-    document.getElementById('lessonPrompt').textContent = step.childPrompt;
     document.getElementById('formulaChips').classList.toggle('hidden', !step.isChallenge);
+    document.getElementById('benchSvgWrap').classList.toggle('guide-collapsed', ui.guideCollapsed);
 
-    // 预测按钮组
-    const predictGroup = document.getElementById('predictGroup');
-    predictGroup.classList.toggle('hidden', !step.needsPrediction);
-    predictGroup.querySelectorAll('.predict-btn').forEach(function (b) {
-      b.classList.toggle('selected', b.getAttribute('data-predict') === ui.prediction);
-    });
-
-    // 步骤快捷按钮
-    const actBtn = document.getElementById('btnStepAction');
-    if (step.actionHint) {
-      actBtn.classList.remove('hidden');
-      actBtn.textContent = step.actionHint.label;
-      actBtn.setAttribute('data-action-id', step.actionHint.id);
+    if (shell) {
+      const headline = (!ui.showChart && step.headlineWithoutChart) ? step.headlineWithoutChart : step.headline;
+      const headlineEl = document.getElementById('lessonHeadline');
+      if (headlineEl) headlineEl.textContent = headline;
+      shell.feedback(fb, ctx);
     } else {
-      actBtn.classList.add('hidden');
+      const headlineEl = document.getElementById('lessonHeadline');
+      const promptEl = document.getElementById('lessonPrompt');
+      const fbEl = document.getElementById('lessonFeedback');
+      if (headlineEl) headlineEl.textContent = step.headline;
+      if (promptEl) {
+        promptEl.textContent = step.fallbackPrompt || step.childPrompt;
+        promptEl.hidden = !!fb;
+      }
+      if (fbEl) {
+        fbEl.textContent = fb;
+        fbEl.hidden = !fb;
+      }
     }
-
-    // 下一步按钮
-    const nextBtn = document.getElementById('btnNextStep');
-    if (ui.stepIndex < LC.STEPS.length - 1) {
-      nextBtn.classList.remove('hidden');
-      nextBtn.textContent = '下一步：' + LC.STEPS[ui.stepIndex + 1].shortTitle + ' →';
-    } else {
-      nextBtn.classList.add('hidden');
-    }
-
-    // 动态发现反馈
-    const fbEl = document.getElementById('lessonFeedback');
-    const fb = step.getResultFeedback(snap, ui.prediction);
-    if (fb) {
-      fbEl.textContent = fb;
-      fbEl.classList.remove('hidden');
-    } else {
-      fbEl.classList.add('hidden');
-    }
-
-    // 家长抽屉显隐
-    document.getElementById('parentDrawer').classList.toggle('hidden', !ui.parentDrawerOpen);
-    document.getElementById('parentScrim').classList.toggle('hidden', !ui.parentDrawerOpen);
-    document.getElementById('btnParentGuide').setAttribute('aria-expanded', String(ui.parentDrawerOpen));
+    syncHintsClass();
+    hints?.refresh();
   }
 
   function selectLessonStep(idx) {
-    ui.stepIndex = Math.max(0, Math.min(LC.STEPS.length - 1, idx));
+    cancelDrag(false);
+    pauseSim();
+    ui.stepIndex = Math.max(0, Math.min(LC.STEPS.length - 1, Math.trunc(idx) || 0));
     ui.autoPauseAtT = null;
-    ui.guideCollapsed = false;
+    ui.prediction = null;
 
-    const p = LC.STEPS[ui.stepIndex].preset;
+    const step = LC.STEPS[ui.stepIndex];
+    const p = step.preset;
     sim.carts.A.weights = p.weightsA.slice();
     sim.carts.B.weights = p.weightsB.slice();
     sim.syncForce = p.syncForce;
@@ -1089,9 +1194,17 @@
 
     PK.resetSimulation(sim);
     accumulator.value = 0;
-    lastFrameMs = null;
     renderTracks();
-    renderParentDrawerContent();
+    if (shell) {
+      const headline = (!ui.showChart && step.headlineWithoutChart) ? step.headlineWithoutChart : step.headline;
+      shell.render({
+        step,
+        index: ui.stepIndex,
+        context: { ...hintContext(), hintsEnabled: hints ? hints.getState().enabled : true },
+        headline,
+        prompt: step.childPrompt
+      });
+    }
     renderScene();
   }
 
@@ -1211,6 +1324,7 @@
     const cart = sim.carts[key];
     if (cart.weights.length >= MAX_CART_WEIGHTS) return false;
     cart.weights.push(mass);
+    hints?.complete('weight');
     PK.refreshStaticReadouts(sim);
     playClink('brass');
     renderScene();
@@ -1227,11 +1341,27 @@
     return true;
   }
 
+  function cancelDrag(resume = false) {
+    if (!ui.dragState) return;
+    const st = ui.dragState;
+    ui.dragState = null;
+    const svg = document.getElementById('labSvg');
+    const dragGhost = document.getElementById('dragGhost');
+    if (svg?.hasPointerCapture?.(st.pointerId)) {
+      try { svg.releasePointerCapture(st.pointerId); } catch (err) {}
+    }
+    dragGhost.classList.add('hidden');
+    dragGhost.innerHTML = '';
+    renderScene();
+    if (resume && st.wasRunning && !document.hidden) startSim();
+  }
+
   function setupDragAndDrop() {
     const svg = document.getElementById('labSvg');
     const dragGhost = document.getElementById('dragGhost');
 
     svg.addEventListener('pointerdown', function (e) {
+      if (ui.dragState || (e.button !== undefined && e.button !== 0)) return;
       const target = e.target.closest('.weight-draggable');
       if (!target) return;
 
@@ -1239,6 +1369,8 @@
       const mass = parseFloat(target.getAttribute('data-weight-mass'));
       const source = target.getAttribute('data-weight-source');
       const sourceIdx = parseInt(target.getAttribute('data-weight-index') || '0', 10);
+      const wasRunning = sim.running;
+      pauseSim();
 
       ui.dragState = {
         mass: mass,
@@ -1247,18 +1379,21 @@
         pointerId: e.pointerId,
         startX: e.clientX,
         startY: e.clientY,
+        lift: e.pointerType === 'touch' ? 52 : 0,
+        wasRunning: wasRunning,
         moved: false,
         overCart: null
       };
 
       dragGhost.innerHTML = buildDragGhostHtml(mass);
       dragGhost.style.left = e.clientX + 'px';
-      dragGhost.style.top = e.clientY + 'px';
+      dragGhost.style.top = (e.clientY - ui.dragState.lift) + 'px';
       dragGhost.classList.remove('hidden');
 
       if (svg.setPointerCapture) {
         try { svg.setPointerCapture(e.pointerId); } catch (err) {}
       }
+      hints?.refresh();
     });
 
     window.addEventListener('pointermove', function (e) {
@@ -1267,7 +1402,7 @@
         ui.dragState.moved = true;
       }
       dragGhost.style.left = e.clientX + 'px';
-      dragGhost.style.top = e.clientY + 'px';
+      dragGhost.style.top = (e.clientY - ui.dragState.lift) + 'px';
 
       const hit = detectCartHit(clientToSvgPoint(e.clientX, e.clientY));
       if (hit !== ui.dragState.overCart) {
@@ -1281,6 +1416,9 @@
       if (!ui.dragState || e.pointerId !== ui.dragState.pointerId) return;
       const st = ui.dragState;
       ui.dragState = null;
+      if (svg.hasPointerCapture?.(st.pointerId)) {
+        try { svg.releasePointerCapture(st.pointerId); } catch (err) {}
+      }
       dragGhost.classList.add('hidden');
       dragGhost.innerHTML = '';
 
@@ -1298,12 +1436,16 @@
 
       if (st.source === 'tray') {
         if (hit) addWeightToCart(hit, st.mass);
-        else renderScene();
+        else {
+          renderScene();
+          if (st.wasRunning && !document.hidden) startSim();
+        }
       } else {
         if (hit && hit !== st.source) {
           if (sim.carts[hit].weights.length < MAX_CART_WEIGHTS) {
             sim.carts[st.source].weights.splice(st.sourceIdx, 1);
             sim.carts[hit].weights.push(st.mass);
+            hints?.complete('weight');
             PK.refreshStaticReadouts(sim);
             playClink('brass');
           }
@@ -1312,23 +1454,39 @@
           removeWeightFromCart(st.source, st.sourceIdx);
         } else {
           renderScene();
+          if (st.wasRunning && !document.hidden) startSim();
         }
       }
     }
 
+    function abortDrag(e) {
+      if (!ui.dragState) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== ui.dragState.pointerId) return;
+      cancelDrag(true);
+    }
+
     window.addEventListener('pointerup', finishDrag);
-    window.addEventListener('pointercancel', finishDrag);
+    window.addEventListener('pointercancel', abortDrag);
+    window.addEventListener('lostpointercapture', abortDrag);
+    window.addEventListener('resize', () => { if (ui.dragState) cancelDrag(true); });
+    window.addEventListener('orientationchange', () => { if (ui.dragState) cancelDrag(true); });
   }
 
   // ==================== 10. 控件事件绑定 ====================
   function adjustForce(target, delta) {
     if (target === 'sync') {
       const next = Math.max(FORCE_MIN, Math.min(FORCE_MAX, sim.carts.A.pushForce + delta));
+      if (next === sim.carts.A.pushForce && next === sim.carts.B.pushForce) return;
       sim.carts.A.pushForce = next;
       sim.carts.B.pushForce = next;
     } else {
       const cart = sim.carts[target];
-      cart.pushForce = Math.max(FORCE_MIN, Math.min(FORCE_MAX, cart.pushForce + delta));
+      const next = Math.max(FORCE_MIN, Math.min(FORCE_MAX, cart.pushForce + delta));
+      if (next === cart.pushForce) return;
+      cart.pushForce = next;
+      if (target === 'B' && LC.STEPS[ui.stepIndex].id === 'fma-challenge') {
+        hints?.complete('challengeForce');
+      }
     }
     PK.refreshStaticReadouts(sim);
     playClink('tick');
@@ -1336,6 +1494,11 @@
   }
 
   function bindControls() {
+    if (window.LabAudio?.unlock) {
+      document.addEventListener('pointerdown', window.LabAudio.unlock, true);
+      document.addEventListener('keydown', window.LabAudio.unlock, true);
+    }
+
     document.getElementById('btnToggleForce').addEventListener('click', function () {
       ui.showForce = !ui.showForce;
       renderScene();
@@ -1361,64 +1524,23 @@
 
     document.querySelectorAll('.surface-pill').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        sim.surfaceId = btn.getAttribute('data-surface');
+        const surface = btn.getAttribute('data-surface');
+        if (surface === sim.surfaceId) return;
+        sim.surfaceId = surface;
         PK.refreshStaticReadouts(sim);
         renderTracks();
         renderScene();
       });
     });
 
-    // 家长原理抽屉
-    document.getElementById('btnParentGuide').addEventListener('click', function () {
-      ui.parentDrawerOpen = !ui.parentDrawerOpen;
-      renderParentDrawerContent();
-      renderScene();
-    });
-    document.getElementById('btnCloseParent').addEventListener('click', function () {
-      ui.parentDrawerOpen = false;
-      renderScene();
-    });
-    document.getElementById('parentScrim').addEventListener('click', function () {
-      ui.parentDrawerOpen = false;
-      renderScene();
-    });
-
-    // 课程折叠 / 预测 / 下一步 / 快捷实验动作
-    document.getElementById('btnCollapseGuide').addEventListener('click', function () {
-      ui.guideCollapsed = !ui.guideCollapsed;
-      renderScene();
-    });
-
-    document.querySelectorAll('.predict-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        ui.prediction = btn.getAttribute('data-predict');
-        playClink('tick');
-        renderScene();
+    if (!shell) {
+      document.getElementById('btnToggleHints')?.addEventListener('click', function () {
+        setHintsEnabled(this.getAttribute('aria-pressed') !== 'true');
       });
-    });
-
-    document.getElementById('btnNextStep').addEventListener('click', function () {
-      if (ui.stepIndex < LC.STEPS.length - 1) {
-        selectLessonStep(ui.stepIndex + 1);
-      }
-    });
-
-    document.getElementById('btnStepAction').addEventListener('click', function () {
-      const actionId = this.getAttribute('data-action-id');
-      if (actionId === 'runOneSec') {
-        PK.resetSimulation(sim);
-        ui.showVelocity = true;
-        ui.showChart = true;
-        ui.autoPauseAtT = 1.0;
-        sim.running = true;
-        accumulator.value = 0;
-        lastFrameMs = null;
-        renderScene();
-      } else if (actionId === 'openChartCompare') {
-        ui.showChart = !ui.showChart;
-        renderScene();
-      }
-    });
+      document.getElementById('btnCollapseGuide')?.addEventListener('click', function () {
+        setGuideCollapsed(!ui.guideCollapsed);
+      });
+    }
 
     // 推力步进
     document.getElementById('btnForceSyncMinus').addEventListener('click', function () { adjustForce('sync', -1); });
@@ -1441,16 +1563,11 @@
     document.getElementById('btnPlayPause').addEventListener('click', function () {
       ui.autoPauseAtT = null;
       if (sim.running) {
-        sim.running = false;
+        pauseSim();
         renderScene();
         return;
       }
-      if (sim.carts.A.finished && sim.carts.B.finished) {
-        PK.resetSimulation(sim);
-      }
-      sim.running = true;
-      lastFrameMs = null;
-      renderScene();
+      startSim();
     });
 
     document.getElementById('btnSlowMo').addEventListener('click', function () {
@@ -1460,38 +1577,34 @@
     });
 
     document.getElementById('btnReset').addEventListener('click', function () {
+      cancelDrag(false);
+      pauseSim();
       ui.autoPauseAtT = null;
       PK.resetSimulation(sim);
       accumulator.value = 0;
-      lastFrameMs = null;
       renderScene();
     });
-  }
 
-  // ==================== 11. 动画主循环 ====================
-  function tick(nowMs) {
-    if (sim.running) {
-      if (lastFrameMs !== null) {
-        const dtSec = (nowMs - lastFrameMs) / 1000;
-        PK.advanceByRealSeconds(sim, dtSec, accumulator);
-        if (ui.autoPauseAtT !== null && sim.t >= ui.autoPauseAtT) {
-          sim.running = false;
-          ui.autoPauseAtT = null;
+    if (!playback) {
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+          cancelDrag(false);
+          pauseSim();
+          renderScene();
         }
-        renderScene();
-      }
-      lastFrameMs = nowMs;
-    } else {
-      lastFrameMs = null;
+      });
     }
-    window.requestAnimationFrame(tick);
   }
 
-  window.__FMA_LAB__ = {
+  // ==================== 11. 验收接口与初始化 ====================
+  const labApi = {
     getSnapshot: getSnapshot,
     stepExactSeconds: function (sec) {
+      cancelDrag(false);
+      pauseSim();
       PK.stepExactSeconds(sim, sec);
       renderScene();
+      return getSnapshot();
     },
     setCartWeights: function (key, weightsArr) {
       sim.carts[key].weights = weightsArr.slice();
@@ -1499,21 +1612,32 @@
       renderScene();
     },
     setCartForce: function (key, force) {
-      sim.carts[key].pushForce = force;
+      sim.carts[key].pushForce = Math.max(FORCE_MIN, Math.min(FORCE_MAX, force));
       PK.refreshStaticReadouts(sim);
       renderScene();
     },
-    selectLessonStep: selectLessonStep
+    setFriction: function (enabled, surfaceId) {
+      sim.frictionEnabled = !!enabled;
+      if (surfaceId) sim.surfaceId = surfaceId;
+      PK.refreshStaticReadouts(sim);
+      renderTracks();
+      renderScene();
+    },
+    selectLessonStep: selectLessonStep,
+    getHintState: getHintState,
+    setHintsEnabled: setHintsEnabled,
+    setGuideCollapsed: setGuideCollapsed
   };
+  window.__FMA_LAB__ = labApi;
+  window.__LAB__ = labApi;
 
   function init() {
     if (window.LabTextures) window.LabTextures.applyProceduralTextures();
-    renderStepTabs();
+    initTeachingModules();
     renderTrayWeights();
     setupDragAndDrop();
     bindControls();
     selectLessonStep(0);
-    window.requestAnimationFrame(tick);
   }
 
   if (document.readyState === 'loading') {

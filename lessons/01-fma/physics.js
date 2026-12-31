@@ -331,7 +331,7 @@
     }
   }
 
-  global.PhysicsKernel = {
+  const kernel = {
     FIXED_DT: FIXED_DT,
     TRACK_LENGTH_M: TRACK_LENGTH_M,
     G_ACCEL: G_ACCEL,
@@ -346,4 +346,7 @@
     advanceByRealSeconds: advanceByRealSeconds,
     stepExactSeconds: stepExactSeconds
   };
-})(window);
+
+  if (global && typeof global === 'object') global.PhysicsKernel = kernel;
+  if (typeof module !== 'undefined' && module.exports) module.exports = kernel;
+})(typeof window !== 'undefined' ? window : globalThis);

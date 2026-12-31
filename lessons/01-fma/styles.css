@@ -151,7 +151,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
+  height: 40px;
   padding: 0 13px;
   border-radius: 999px;
   border: 1.5px solid transparent;
@@ -386,11 +386,12 @@ body {
   display: none;
 }
 
+.step-tabs button,
 .step-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 40px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid transparent;
@@ -403,20 +404,23 @@ body {
   transition: all 0.16s ease;
 }
 
+.step-tabs button:hover,
 .step-tab:hover {
   background: rgba(152, 126, 94, 0.1);
   color: var(--ink-primary);
 }
 
+.step-tabs button[aria-current="step"],
 .step-tab.active {
   background: #3a7c9f;
   color: #fff;
   box-shadow: 0 2px 8px rgba(58, 124, 159, 0.26);
 }
 
+.step-tabs button b,
 .step-num {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
   background: rgba(130, 108, 84, 0.14);
   font-size: 11.5px;
@@ -426,26 +430,57 @@ body {
   justify-content: center;
 }
 
+.step-tabs button[aria-current="step"] b,
 .step-tab.active .step-num {
   background: rgba(255, 255, 255, 0.24);
   color: #fff;
 }
 
-.collapse-guide-btn {
-  border: 1px solid rgba(152, 126, 94, 0.22);
-  background: #faf6ef;
-  color: var(--ink-secondary);
-  border-radius: 999px;
-  height: 30px;
-  padding: 0 11px;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
+.guide-switches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex-shrink: 0;
 }
 
+.guide-switch-btn,
+.collapse-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(152, 126, 94, 0.24);
+  background: #faf6ef;
+  color: var(--ink-secondary);
+  border-radius: 999px;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.guide-switch-btn:hover,
 .collapse-guide-btn:hover {
   background: #f0e8da;
+  color: var(--ink-primary);
+}
+
+.guide-switch-btn[aria-pressed="true"] {
+  background: #fff4dd;
+  border-color: rgba(188, 134, 48, 0.42);
+  color: #825216;
+}
+
+.lesson-card-body[hidden] {
+  display: none;
+}
+
+body.hints-off #trayHint {
+  opacity: 0;
+  transition: opacity 0.16s ease;
 }
 
 .lesson-card-body {
@@ -534,7 +569,7 @@ body {
 }
 
 .predict-btn {
-  height: 36px;
+  height: 40px;
   padding: 0 13px;
   border-radius: 999px;
   border: 1.5px solid rgba(152, 126, 94, 0.28);
@@ -546,18 +581,24 @@ body {
   transition: all 0.15s ease;
 }
 
-.predict-btn:hover {
+.predict-btn:hover:not(:disabled) {
   background: #f4ece0;
 }
 
+.predict-btn[aria-pressed="true"],
 .predict-btn.selected {
   background: #3a7c9f;
   border-color: #2e6786;
   color: #fff;
 }
 
+.predict-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .step-action-btn {
-  height: 36px;
+  height: 40px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1.5px solid rgba(43, 138, 120, 0.36);
@@ -573,8 +614,14 @@ body {
   background: #d8efe9;
 }
 
+.step-action-btn[aria-pressed="true"] {
+  background: #1d7060;
+  border-color: #175c4f;
+  color: #fff;
+}
+
 .next-step-btn {
-  height: 36px;
+  height: 40px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1.5px solid rgba(152, 126, 94, 0.26);
@@ -858,28 +905,52 @@ body {
   font-size: 14px;
 }
 
-/* ================= 家长深度原理抽屉 ================= */
-.parent-scrim {
+/* ================= 家长深度原理抽屉（原生 dialog） ================= */
+.parent-drawer {
   position: fixed;
-  inset: 0;
-  z-index: 40;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  width: 440px;
+  max-width: 92vw;
+  height: 100%;
+  max-height: 100%;
+  background: #fbf8f2;
+  border: none;
+  border-left: 1px solid rgba(152, 126, 94, 0.26);
+  box-shadow: -12px 0 36px rgba(48, 30, 12, 0.2);
+}
+
+.parent-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.parent-drawer::backdrop {
   background: rgba(45, 34, 22, 0.34);
   backdrop-filter: blur(2px);
 }
 
-.parent-drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 45;
-  width: 440px;
-  max-width: 92vw;
-  background: #fbf8f2;
-  border-left: 1px solid rgba(152, 126, 94, 0.26);
-  box-shadow: -12px 0 36px rgba(48, 30, 12, 0.2);
-  display: flex;
-  flex-direction: column;
+.parent-drawer-content section {
+  margin-bottom: 14px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: #fffdf9;
+  border: 1px solid rgba(152, 126, 94, 0.18);
+}
+
+.parent-drawer-content section h3 {
+  margin: 0 0 7px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #4b3927;
+}
+
+.parent-drawer-content section p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.62;
+  color: #53483d;
 }
 
 .parent-drawer-header {
@@ -1027,8 +1098,8 @@ body {
 }
 
 .step-btn.small {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   font-size: 18px;
 }
 

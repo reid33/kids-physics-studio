@@ -554,13 +554,51 @@ test('触屏砝码上移 52px，落空恢复原播放状态，命中才换质量
   assert.equal(lab.getSnapshot().running, false);
 });
 
-test('目录只开放前两课；预告无链接，全部页面依赖均在离线清单中且文件存在', () => {
-  assert.deepEqual(catalog.lessons.map(l => l.number), [1, 2]);
-  assert.deepEqual(catalog.upcoming.map(l => l.number), [3, 4, 5, 6]);
+test('第 2 课同值操作（重复点弹性、重复选同质量砝码、同速度）不清空已有碰撞记录', () => {
+  const { lab, get } = mountLesson();
+  lab.stepExactSeconds(0.45);
+  const before = lab.getSnapshot();
+  assert.ok(before.t > 0.4);
+  assert.ok(before.collision);
+  const histLen = before.history.length;
+
+  // 重复点击已选中的“弹性”、设相同质量、设相同速度，均保留完整实验记录
+  get('btnElastic').onclick();
+  lab.setBallMass('A', before.initial.m1);
+  lab.setBallVelocity('A', before.initial.v1);
+  const after = lab.getSnapshot();
+  assert.equal(after.t, before.t);
+  assert.deepEqual(after.collision, before.collision);
+  assert.equal(after.history.length, histLen);
+});
+
+test('目录与预告无重叠且编号连续；全部正式课 SLUG、磁盘文件与离线清单完整一致', () => {
+  const req = createRequire(import.meta.url);
+  assert.ok(catalog.lessons.length >= 2);
+  const openNums = catalog.lessons.map(l => l.number);
+  const soonNums = catalog.upcoming.map(l => l.number);
+  const allNums = [...openNums, ...soonNums].sort((a, b) => a - b);
+  assert.equal(new Set(allNums).size, allNums.length, '正式课与预告编号不能重复');
+  assert.deepEqual(allNums, Array.from({ length: allNums.length }, (_, i) => i + 1), '课程编号应连续');
   assert.ok(catalog.upcoming.every(l => !l.href && !l.files));
+
   const files = new Set(catalog.modules.flat().map(path => new URL(path, root).href));
   for (const url of files) assert.ok(existsSync(new URL(url)), url);
   for (const name of readdirSync(new URL('shared/', root))) assert.ok(files.has(new URL('shared/' + name, root).href));
+  assert.ok([...files].every(u => !u.includes('/design/')), 'design 参考图不能进入离线预缓存清单');
+
+  const homeHtml = read('index.html');
+  for (const item of catalog.lessons) {
+    assert.ok(homeHtml.includes(`data-lesson-art="${item.slug}"`), `首页缺少正式课插图模板: ${item.slug}`);
+    const mod = req(`../lessons/${item.slug}/lesson.js`);
+    assert.equal(mod.SLUG, item.slug, `lessons/${item.slug}/lesson.js 导出的 SLUG 必须与目录名一致`);
+    const appSrc = read(`lessons/${item.slug}/app.js`);
+    assert.match(appSrc, /window\.__LAB__\s*=/, `lessons/${item.slug}/app.js 必须导出统一验收别名 window.__LAB__`);
+  }
+  for (const item of catalog.upcoming) {
+    assert.ok(homeHtml.includes(`data-preview-art="${item.number}"`), `首页缺少预告插图模板: ${item.number}`);
+  }
+
   for (const path of ['index.html', ...catalog.lessons.map(l => l.href)]) {
     const html = read(path);
     const base = new URL(path, root);
@@ -627,44 +665,49 @@ function mountWorker() {
   return { scope, dispatch, old, previous, older, failed, cached, groups, removed, status };
 }
 
-test('SW 按模块预缓存：单课缺文件仍安装、保留同组其他项，离线时命中子目录与查询别名', async () => {
+test('SW 核心底座原子性：shared 缺任一文件时拒绝安装并保留旧缓存', async () => {
+  const { scope, dispatch, failed, status } = mountWorker();
+  failed.add(scope + 'shared/hints.js');
+  await assert.rejects(() => dispatch('install'), /offline/);
+  assert.equal(status.skipped, false);
+});
+
+test('SW 单课首次缺文件且无旧版本完整快照时，不留残缺入口；其余课程与目录正常离线可用', async () => {
   const { scope, dispatch, previous, older, failed, cached, groups, removed, status } = mountWorker();
-  const missing = scope + 'lessons/01-fma/app.js';
-  failed.add(missing);
+  const l1 = catalog.lessons[0];
+  failed.add(scope + l1.files[l1.files.length - 1]); // 模拟第 1 课 app.js 拉取失败
   await dispatch('install');
   assert.ok(status.skipped);
   assert.deepEqual(groups, catalog.modules.map(files => files.map(f => scope + f)));
-  assert.equal(cached.size, catalog.modules.flat().length - 1);
-  assert.equal(cached.has(missing), false);
+  // 第 1 课整组不应残留半套文件
+  for (const file of l1.files) assert.equal(cached.has(scope + file), false);
+  // 首页、shared 与第 2 课完整可用
   await dispatch('activate');
   assert.ok(status.claimed);
   assert.deepEqual(removed, [older, previous]);
-  for (const path of ['', 'lessons/01-fma/', 'lessons/02-collision/', 'shared/hints.js']) {
+  for (const path of ['', 'lessons/02-collision/', 'shared/hints.js']) {
     const response = await dispatch('fetch', new Request(scope + path + '?source=home'));
     assert.equal(await response.text(), scope + path + (path.endsWith('.js') ? '' : 'index.html'));
   }
   assert.equal(dispatch('fetch', new Request(scope + 'other.html')), undefined);
 });
 
-test('SW 升级中途断网：缺失资源逐项继承，旧缓存清理后仍可离线打开课程', async () => {
+test('SW 升级中途断网：单课仅允许同版本整组原子继承，绝不跨版本混拼 HTML 与 JS', async () => {
   const { scope, dispatch, old, previous, older, failed, cached } = mountWorker();
-  const page = `${scope}lessons/${lesson.SLUG}/index.html`;
-  const script = `${scope}lessons/${lesson.SLUG}/app.js`;
-  const style = `${scope}lessons/${lesson.SLUG}/styles.css`;
-  const shared = scope + 'shared/lessonShell.js';
-  for (const url of [page, script, shared]) failed.add(url);
-  old.get(older).set(page, '更旧的课程页').set(script, '仅更旧版本保留的脚本');
-  old.get(previous).set(page, '上版课程页').set(style, '过期样式').set(shared, '上版共享教学栏');
-  old.get('another-site').set(page, '无关缓存');
+  const l2 = catalog.lessons[1];
+  const l2Urls = l2.files.map(file => scope + file);
+  failed.add(l2Urls[l2Urls.length - 1]); // 新版第 2 课 app.js 断网失败
+
+  // previous 仅存了半套旧文件（缺 app.js），不应被部分混拼；older 存了整套完整文件，应整组原子继承 older
+  old.get(previous).set(l2Urls[0], '半套上版页');
+  for (const url of l2Urls) old.get(older).set(url, `完整旧版:${url}`);
+  old.get('another-site').set(l2Urls[0], '无关缓存');
+
   await dispatch('install');
-  assert.equal(cached.get(page), '上版课程页');
-  assert.equal(cached.get(script), '仅更旧版本保留的脚本');
-  assert.equal(cached.get(shared), '上版共享教学栏');
-  assert.equal(cached.get(style), style);
+  for (const url of l2Urls) assert.equal(cached.get(url), `完整旧版:${url}`);
   await dispatch('activate');
   assert.deepEqual([...old.keys()], ['another-site']);
   const offline = url => dispatch('fetch', new Request(url)).then(response => response.text());
-  assert.equal(await offline(`${scope}lessons/${lesson.SLUG}/?offline`), '上版课程页');
-  assert.equal(await offline(script), '仅更旧版本保留的脚本');
-  assert.equal(await offline(shared), '上版共享教学栏');
+  assert.equal(await offline(`${scope}lessons/${l2.slug}/?offline`), `完整旧版:${l2Urls[0]}`);
+  assert.equal(await offline(l2Urls[l2Urls.length - 1]), `完整旧版:${l2Urls[l2Urls.length - 1]}`);
 });
