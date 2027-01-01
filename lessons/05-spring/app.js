@@ -204,6 +204,7 @@
   }
 
   function setGuideCollapsed(on) {
+    cancelDrag(true);
     ui.collapsed = !!on;
     if (shell) shell.switches(ui);
     else {
@@ -347,7 +348,10 @@
 
   function selectLessonStep(index) {
     const drawer = $('parentDrawer');
-    if (drawer.open) drawer.close();
+    if (drawer.open) {
+      drawer.close();
+      $('btnParentGuide').setAttribute('aria-expanded', 'false');
+    }
     cancelDrag();
     ui.stepIndex = clamp(Math.trunc(index) || 0, 0, lesson.STEPS.length - 1);
     const item = step();

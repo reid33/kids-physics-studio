@@ -531,6 +531,9 @@
     getHintState, setHintsEnabled, setGuideCollapsed,
     stepExactSeconds(seconds) {
       if (!Number.isFinite(seconds) || seconds < 0) throw new RangeError('时间应为非负有限数');
+      if (seconds && !Number.isSafeInteger(Math.floor((sim.t + (seconds - sim.timeError)) * 480))) {
+        throw new RangeError('时间超出计时范围');
+      }
       cancelDrag();
       stopClock();
       advance(seconds);

@@ -385,6 +385,9 @@ test('验收接口拒绝非法时间时保持原时钟、按钮和拖动预览�
     assert.equal(get('playText').textContent, '暂停');
     assert.equal(get('timerValue').textContent, '0.04 s');
   }
+  assert.throws(() => lab.stepExactSeconds(1e14), { name: 'RangeError', message: '时间超出计时范围' });
+  assert.deepEqual(lab.getSnapshot(), before);
+  assert.equal(get('playText').textContent, '暂停');
   frame(80);
   assert.equal(lab.getSnapshot().t, .08);
   pointer('pointerdown', 'lengthKnobA');

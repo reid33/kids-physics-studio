@@ -74,7 +74,7 @@
     sim.outcome = 'balanced';
     updateForces(sim);
     const { springType, m } = sim.initial;
-    if (!sim.measurements.some(p => p.k === sim.k && p.m === m)) {
+    if (m > 0 && !sim.measurements.some(p => p.k === sim.k && p.m === m)) {
       sim.measurements.push({ springType, k: sim.k, m, x: sim.x, extensionCm: sim.extensionCm, force: sim.fGravity });
     }
   }

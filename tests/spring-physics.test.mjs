@@ -573,6 +573,7 @@ test('挂篮轻触、拖回、丢失捕获、取消、缩放或旋屏都恢复�
 test('砝码落空或旋屏恢复测量和时钟；触屏影子上移 52 px，影子或指尖命中均可挂上，鼠标不偏移', () => {
   const { lab, window, weights, get, pointer } = mount();
   lab.selectLessonStep(1);
+  assert.equal(lab.getSnapshot().measurements.length, 0);
   lab.setHangingMass(1);
   lab.stepExactSeconds(6);
   get('btnPlayPause').click();
@@ -586,7 +587,16 @@ test('砝码落空或旋屏恢复测量和时钟；触屏影子上移 52 px，�
     assert.equal(get('dragGhost').hidden, true);
     assert.deepEqual(lab.getSnapshot(), prior);
   }
-  for (const [m, offset, device] of [[2, 96, 'touch'], [3, 5, 'touch'], [1, 30, 'mouse']]) {
+  pointer('pointerdown', weights[2]);
+  pointer('pointermove', weights[2], 25, 400);
+  lab.setGuideCollapsed(true);
+  assert.equal(get('dragGhost').hidden, true);
+  assert.equal(lab.getSnapshot().guideCollapsed, true);
+  assert.equal(lab.getSnapshot().running, prior.running);
+  assert.equal(lab.getSnapshot().t, prior.t);
+  lab.setGuideCollapsed(false);
+  assert.deepEqual(lab.getSnapshot(), prior);
+  for (const [m, offset, device] of [[2, 132, 'touch'], [3, 5, 'touch'], [1, 30, 'mouse']]) {
     const { e, f } = get('basket').getScreenCTM();
     const w = weights[m - 1];
     pointer('pointerdown', w, 100, 300, device);
