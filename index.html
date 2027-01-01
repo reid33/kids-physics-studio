@@ -237,23 +237,93 @@
           </svg>
         </div>
     </template>
-    <template data-preview-art="5">
-          <svg viewBox="0 0 90 72" aria-hidden="true">
-            <rect x="14" y="5" width="62" height="9" rx="3" fill="url(#wood)"/>
-            <rect x="40" y="8" width="10" height="10" rx="3" fill="url(#brass)"/>
-            <path d="M45 17Q23 19 45 21T45 25T45 29T45 33T45 37T45 41V46" fill="none" stroke="#765323" stroke-width="4.5"/>
-            <path d="M45 17Q23 19 45 21T45 25T45 29T45 33T45 37T45 41V46" fill="none" stroke="url(#brass)" stroke-width="2.8"/>
-            <use href="#weight" transform="translate(45 67) scale(.58)"/>
-            <path d="M68 46V22m-5 6 5 -6 5 6" fill="none" stroke="#28846d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <template data-lesson-art="05-spring">
+        <div class="picture">
+          <svg viewBox="0 0 540 226" aria-hidden="true">
+            <defs>
+              <linearGradient id="springWire"><stop stop-color="#275a7a"/><stop offset=".27" stop-color="#c8f2ff"/><stop offset=".6" stop-color="#67acd3"/><stop offset="1" stop-color="#255677"/></linearGradient>
+              <path id="springTurns" d="M209 29V35Q163 39 209 44T209 54T209 64T209 74T209 84T209 94T209 104Q252 110 209 113V120"/>
+            </defs>
+            <ellipse cx="164" cy="207" rx="157" ry="14" fill="url(#shade)"/>
+            <rect x="25" y="184" width="270" height="22" rx="6" fill="url(#wood)" stroke="#643a22"/>
+            <path d="M33 187H287M33 202H287" stroke="#e5ac6d"/>
+            <circle cx="43" cy="195" r="4" fill="url(#brass)"/><circle cx="278" cy="195" r="4" fill="url(#brass)"/>
+            <g stroke="#865c2d">
+              <rect x="60" y="15" width="16" height="166" rx="5" fill="url(#brass)"/>
+              <path d="M55 169H81L92 184H44Z" fill="url(#brass)"/>
+              <rect x="57" y="14" width="203" height="14" rx="5" fill="url(#tube)"/>
+              <rect x="199" y="10" width="20" height="24" rx="5" fill="url(#brass)"/>
+              <circle cx="68" cy="21" r="14" fill="url(#tube)"/><circle cx="68" cy="21" r="7" fill="url(#brass)"/>
+              <path d="M68 54H120M68 157H120" stroke="url(#tube)" stroke-width="9"/>
+            </g>
+            <rect x="106" y="41" width="38" height="130" rx="5" fill="url(#aluminum)" stroke="#727a7c"/>
+            <path d="M138 50V164" stroke="#505757" stroke-width="9" stroke-dasharray="1.5 4.5"/>
+            <path d="M133 50V164" stroke="#505757" stroke-width="18" stroke-dasharray="1.5 22.5"/>
+            <path d="M143 74H289M209 118H289" stroke="#876746" stroke-width="1.8" stroke-dasharray="5 4"/>
+            <path d="M278 77V115M271 85L278 77 285 85M271 107L278 115 285 107" stroke="#d5694b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <use href="#springTurns" fill="none" stroke="#234961" stroke-width="6.5"/>
+            <use href="#springTurns" fill="none" stroke="url(#springWire)" stroke-width="4.5"/>
+            <path d="M209 118H160V112L144 118 160 124V121H209Z" fill="#d5694b" stroke="#9c4129"/>
+            <g filter="url(#lift)">
+              <path d="M209 118L171 167H247Z" fill="none" stroke="#74502e" stroke-width="3"/>
+              <use href="#weight" transform="translate(209 168) scale(1.15)"/>
+              <rect x="170" y="166" width="78" height="8" rx="4" fill="url(#tube)" stroke="#825721"/>
+            </g>
+            <g transform="translate(341 20)" filter="url(#lift)">
+              <rect width="154" height="100" rx="13" fill="#fffcf4" stroke="#c6b495"/>
+              <path d="M23 16V80H137M23 58H137M23 36H137M59 16V80M95 16V80M131 16V80" fill="none" stroke="#ded4c2"/>
+              <path d="M23 16V80H137" stroke="#796448" fill="none" stroke-width="2"/>
+              <path d="M23 80L131 14" stroke="#3F84AB" stroke-width="3"/>
+              <g fill="#3F84AB" stroke="#fff" stroke-width="2"><circle cx="59" cy="58" r="6"/><circle cx="95" cy="36" r="6"/><circle cx="131" cy="14" r="6"/></g>
+            </g>
+            <ellipse cx="420" cy="203" rx="110" ry="11" fill="url(#shade)"/>
+            <rect x="325" y="184" width="190" height="17" rx="4" fill="url(#wood)" stroke="#6d3e22"/>
+            <use href="#weight" transform="translate(362 184) scale(.9)"/><use href="#weight" transform="translate(418 184) scale(1.1)"/><use href="#weight" transform="translate(478 184) scale(1.3)"/>
           </svg>
+        </div>
     </template>
-    <template data-preview-art="6">
-          <svg viewBox="0 0 90 72" aria-hidden="true">
-            <path d="M10 30A40 40 0 0 0 82 30" fill="none" stroke="#92734d" stroke-width="2" stroke-dasharray="4 3"/>
-            <path d="M46 12V52M46 12L72 42" fill="none" stroke="#69635a" stroke-width="2"/>
-            <circle cx="46" cy="52" r="10" fill="url(#chrome)" opacity=".42"/><circle cx="72" cy="42" r="11" fill="url(#chrome)"/>
-            <rect x="27" y="5" width="38" height="10" rx="3" fill="url(#wood)"/><circle cx="46" cy="11" r="4" fill="url(#brass)"/>
+    <template data-lesson-art="06-pendulum">
+        <div class="picture">
+          <svg viewBox="0 0 540 226" aria-hidden="true">
+            <defs>
+              <g id="pendulumPost" stroke="#785324">
+                <rect x="-7" y="14" width="14" height="174" rx="5" fill="url(#brass)"/>
+                <circle cy="13" r="7" fill="url(#brass)"/>
+                <rect x="-10" y="32" width="20" height="9" rx="3" fill="url(#aluminum)"/>
+                <path d="M0 57V155" stroke-linecap="round" stroke-width="5"/>
+                <rect x="-10" y="169" width="20" height="7" rx="2" fill="url(#aluminum)"/>
+                <path d="M-7 176H7L17 186V190H-17V186Z" fill="url(#brass)"/>
+              </g>
+              <g id="pendulumDial">
+                <path d="M0 0L-46 38A60 60 0 0 0 46 38Z" fill="#fff6d8" stroke="#b98841" stroke-width="2"/>
+                <path d="M-42 35A55 55 0 0 0 42 35" fill="none" stroke="#896130" stroke-width="8" stroke-dasharray="1.5 6.5"/>
+                <path d="M-36 36L-29 29M0 51V40M36 36L29 29" stroke="#775323" stroke-width="2"/>
+                <rect x="-12" y="-20" width="24" height="23" rx="3" fill="url(#brass)" stroke="#755024"/>
+                <circle r="10" fill="url(#tube)" stroke="#684323"/><circle r="6" fill="url(#aluminum)" stroke="#896130"/>
+                <path d="M-3 3L3 -3" stroke="#5a4631" stroke-width="2"/>
+              </g>
+              <g id="pendulumKnob" stroke="#845725">
+                <circle r="13" fill="url(#tube)"/><circle r="10" fill="url(#brass)"/>
+                <path d="M-4 -3L0 -6L4 -3M0 -6V6M-4 3L0 6L4 3" fill="none" stroke-width="1.8"/>
+              </g>
+            </defs>
+            <ellipse cx="270" cy="207" rx="262" ry="15" fill="url(#shade)"/>
+            <rect x="29" y="185" width="482" height="22" rx="5" fill="url(#wood)" stroke="#60351c"/>
+            <path d="M36 189H504M36 202H504" stroke="#eab67f" opacity=".7"/>
+            <circle cx="47" cy="196" r="4" fill="url(#brass)"/><circle cx="493" cy="196" r="4" fill="url(#brass)"/>
+            <use href="#pendulumPost" x="66"/><use href="#pendulumPost" x="474"/>
+            <use href="#pendulumKnob" x="66" y="135"/><use href="#pendulumKnob" x="474" y="99"/>
+            <rect x="58" y="19" width="424" height="14" rx="4" fill="url(#tube)" stroke="#714823"/>
+            <path d="M99 122A119 119 0 0 0 251 122" fill="none" stroke="#3F84AB" stroke-width="2.8" stroke-dasharray="6 5"/>
+            <path d="M294 106A96 96 0 0 0 436 106" fill="none" stroke="#D5694B" stroke-width="2.8" stroke-dasharray="6 5"/>
+            <use href="#pendulumDial" x="175" y="31"/><use href="#pendulumDial" x="365" y="31"/>
+            <path d="M175 31L119 136M365 31L422 108" fill="none" stroke="#513f2b" stroke-width="2.5"/>
+            <g filter="url(#lift)">
+              <circle cx="119" cy="136" r="26" fill="url(#sky)" stroke="#254d63"/>
+              <circle cx="422" cy="108" r="30" fill="url(#clay)" stroke="#934023"/>
+            </g>
           </svg>
+        </div>
     </template>
   </main>
   <script src="./shared/woodTexture.js"></script>

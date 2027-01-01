@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#F6F2EA">
+  <title>弹簧挂上越重的砝码，会拉长多少？ · 小小物理实验台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%233F84AB'/%3E%3Cpath%20d='M7%204H25M16%204V7L9%209L23%2012L9%2015L23%2018L16%2020V23'%20fill='none'%20stroke='%23fff8da'%20stroke-width='2'/%3E%3Crect%20x='10'%20y='22'%20width='12'%20height='6'%20rx='2'%20fill='%23ffb16f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../shared/hints.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <svg class="materials" width="0" height="0" aria-hidden="true">
+    <defs>
+      <linearGradient id="walnut" x2="0" y2="1"><stop stop-color="#eec18a"/><stop offset=".12" stop-color="#ae7043"/><stop offset=".56" stop-color="#814625"/><stop offset=".88" stop-color="#61331c"/><stop offset="1" stop-color="#3f2113"/></linearGradient>
+      <linearGradient id="walnutTop" x2=".15" y2="1"><stop stop-color="#764229"/><stop offset=".45" stop-color="#b27a4c"/><stop offset="1" stop-color="#e1af78"/></linearGradient>
+      <pattern id="grain" width="154" height="29" patternUnits="userSpaceOnUse">
+        <path d="M0 4Q41 11 79 4T154 4M0 11C38 16 78 1 117 9L154 11M0 20Q36 15 72 20T154 20M32 26Q65 21 104 24" fill="none" stroke="#391809" stroke-opacity=".28"/>
+        <path d="M0 8Q33 12 87 8L154 8M0 16Q23 20 77 15T154 16" fill="none" stroke="#ffda95" stroke-opacity=".25"/>
+      </pattern>
+      <linearGradient id="gold"><stop stop-color="#744918"/><stop offset=".12" stop-color="#dba74b"/><stop offset=".31" stop-color="#fff7be"/><stop offset=".53" stop-color="#eac570"/><stop offset=".85" stop-color="#a57029"/><stop offset="1" stop-color="#f6d17c"/></linearGradient>
+      <linearGradient id="tube" href="#gold" x2="0" y2="1"/>
+      <linearGradient id="gilt" x2=".55" y2="1"><stop stop-color="#fff5bf"/><stop offset=".46" stop-color="#f2ce7e"/><stop offset=".83" stop-color="#be8934"/><stop offset="1" stop-color="#ffdf92"/></linearGradient>
+      <linearGradient id="aluminum"><stop stop-color="#90989b"/><stop offset=".1" stop-color="#d3dbdf"/><stop offset=".38" stop-color="#fffffc"/><stop offset=".7" stop-color="#d8dbd9"/><stop offset=".95" stop-color="#a2a5a3"/><stop offset="1" stop-color="#eff0ed"/></linearGradient>
+      <pattern id="brushed" width="83" height="7" patternUnits="userSpaceOnUse">
+        <path d="M0 0H58M52 3H83M0 4H49M22 6H70" stroke="#41433c" stroke-opacity=".21" stroke-width=".7"/>
+        <path d="M10 1H83M43 5H80" stroke="white" stroke-opacity=".6" stroke-width=".7"/>
+      </pattern>
+      <linearGradient id="wire"><stop stop-color="#235576"/><stop offset=".18" stop-color="#73b2d3"/><stop offset=".34" stop-color="#e4f9ff"/><stop offset=".55" stop-color="#67a9cf"/><stop offset=".84" stop-color="#2e688c"/><stop offset="1" stop-color="#90cce8"/></linearGradient>
+      <linearGradient id="copper"><stop stop-color="#883721"/><stop offset=".17" stop-color="#f5a175"/><stop offset=".33" stop-color="#fff2d1"/><stop offset=".58" stop-color="#ed8861"/><stop offset=".87" stop-color="#9d462b"/><stop offset="1" stop-color="#f0a978"/></linearGradient>
+      <radialGradient id="shadow"><stop stop-color="#351c09" stop-opacity=".62"/><stop offset="1" stop-color="#4b3016" stop-opacity="0"/></radialGradient>
+      <filter id="lift" x="-35%" y="-40%" width="175%" height="215%"><feDropShadow dx="2" dy="5" stdDeviation="3" flood-color="#321b09" flood-opacity=".32"/></filter>
+      <g id="screw"><circle r="6" fill="#462811"/><circle cy="-.7" r="5.2" fill="url(#gilt)"/><path d="M-3 1.6L3 -2.7" stroke="#705024" stroke-width="1.5" stroke-linecap="round"/></g>
+      <g id="brassMass" stroke="#865521" stroke-width="1.2">
+        <path d="M-34 -41V-5Q0 6 34 -5V-41Z" fill="url(#gold)"/><ellipse cy="-41" rx="34" ry="7" fill="url(#gilt)"/>
+        <path d="M-10 -55V-42Q0 -38 10 -42V-55" fill="url(#gold)"/><rect x="-16" y="-63" width="32" height="12" rx="5" fill="url(#gold)"/>
+        <path d="M-33 -10Q0 0 33 -10" stroke="#ffedac" fill="none"/><rect x="-25" y="-32" width="50" height="23" rx="6" fill="#50351d"/>
+      </g>
+    </defs>
+  </svg>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="title-group"><a class="home-link" href="../../index.html">← 目录</a><h1>弹簧挂上越重的砝码，会拉长多少？</h1></div>
+      <nav aria-label="实验显示选项">
+        <div class="view-toggles">
+          <button id="btnToggleForces" data-view="showForces" aria-pressed="false">显示受力</button>
+          <button id="btnToggleChart" data-view="showChart" aria-pressed="false">显示图表</button>
+        </div>
+        <button id="btnParentGuide" aria-haspopup="dialog" aria-expanded="false">
+          <svg viewBox="0 0 22 20" width="18" height="18" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M11 5Q6 2 2 3V16Q6 15 11 18Q16 15 20 16V3Q16 2 11 5V18"/></svg>家长原理
+        </button>
+      </nav>
+    </header>
+    <main id="labStage">
+      <div class="studio-wall" aria-hidden="true"></div><div class="oak-tabletop" aria-hidden="true"></div>
+      <section class="lesson-banner glass" aria-label="五步探索">
+        <div class="lesson-top">
+          <span class="timer"><i></i><span id="timerValue">0.00 s</span></span>
+          <div id="stepTabs" role="group" aria-label="课程步骤"></div>
+          <div class="guide-switches">
+            <button id="btnToggleHints" aria-pressed="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M9.5 12V6.5a1.5 1.5 0 0 1 3 0V10q2-1 3 1 3 0 2.5 3l-1 4H10l-4-5q0-2 2-1l1.5 1Z"/></svg>玩法提示
+            </button>
+            <button id="btnCollapseGuide" aria-expanded="true" aria-controls="lessonBody">收起讲解</button>
+          </div>
+        </div>
+        <div id="lessonBody">
+          <div class="prompt"><h2 id="lessonHeadline"></h2><p id="lessonPrompt"></p><p id="lessonFeedback" aria-live="polite" hidden></p></div>
+          <div id="stepActions"></div>
+        </div>
+      </section>
+      <div id="springStage">
+        <aside class="instruments" aria-label="选择弹簧和砝码">
+          <div id="springControls" role="group" aria-label="弹簧软硬">
+            <button id="btnSoft" data-spring="soft" aria-pressed="true"><svg viewBox="0 0 80 26" aria-hidden="true"><path d="M2 13H10L14 4 22 22 30 4 38 22 46 4 54 22 62 4 69 13H78"/></svg>软弹簧</button>
+            <button id="btnStiff" data-spring="stiff" aria-pressed="false"><svg viewBox="0 0 80 26" aria-hidden="true"><path d="M2 13H10L14 4 22 22 30 4 38 22 46 4 54 22 62 4 69 13H78"/></svg>硬弹簧</button>
+          </div>
+          <div class="tray">
+            <svg id="weights" viewBox="0 0 312 130" aria-label="黄铜砝码托盘">
+              <ellipse cx="156" cy="116" rx="167" ry="19" fill="url(#shadow)"/>
+              <path d="M6 94H306V111Q306 118 299 118H13Q6 118 6 111Z" fill="url(#walnut)" stroke="#5b341c"/>
+              <path d="M7 95L26 62H286L305 95Z" fill="url(#walnutTop)" stroke="#704526"/>
+              <path d="M7 95L26 62H286L305 95V115H7Z" fill="url(#grain)"/>
+              <path d="M12 96H300" stroke="#ffdeaa" stroke-width="2"/><use href="#screw" x="21" y="106"/><use href="#screw" x="291" y="106"/>
+              <g id="trayWeights"></g>
+            </svg>
+            <p id="trayHint"></p>
+          </div>
+          <button id="btnEmpty" aria-pressed="false">取下砝码</button>
+        </aside>
+        <svg id="labSvg" viewBox="0 0 500 600" preserveAspectRatio="xMidYMid meet" aria-label="立式弹簧架，标尺从原长向下量 0 到 30 厘米。上下拖动挂篮，松手释放。">
+          <ellipse cx="249" cy="578" rx="248" ry="26" fill="url(#shadow)"/>
+          <path d="M35 557H459V578Q459 586 449 586H45Q35 586 35 578Z" fill="url(#walnut)" stroke="#5b341b" stroke-width="2"/>
+          <path d="M35 557L68 531H426L459 557Z" fill="url(#walnutTop)" stroke="#885331" stroke-width="2"/>
+          <path d="M35 557L68 531H426L459 557V582H35Z" fill="url(#grain)"/>
+          <path d="M41 558H453M43 580H451" stroke="#f9d08b" stroke-width="1.5"/>
+          <use href="#screw" x="54" y="569"/><use href="#screw" x="440" y="569"/>
+          <g stroke="#80501f" stroke-width="1.5">
+            <rect x="76" y="25" width="23" height="512" rx="8" fill="url(#gold)"/>
+            <path d="M70 509H105L126 542Q89 551 49 542Z" fill="url(#gold)"/><rect x="66" y="503" width="43" height="19" rx="5" fill="url(#gold)"/>
+            <rect x="87" y="28" width="258" height="20" rx="7" fill="url(#tube)"/>
+            <rect x="66" y="15" width="43" height="47" rx="9" fill="url(#gold)"/><circle cx="87" cy="38" r="13" fill="url(#tube)"/><use href="#screw" x="87" y="39"/>
+            <rect x="258" y="23" width="36" height="34" rx="6" fill="url(#gold)"/><use href="#screw" x="276" y="40"/>
+            <rect x="85" y="134" width="83" height="14" rx="4" fill="url(#tube)"/><rect x="85" y="420" width="83" height="14" rx="4" fill="url(#tube)"/>
+          </g>
+          <g id="ruler">
+            <rect x="120" y="106" width="74" height="351" rx="8" fill="url(#aluminum)" stroke="#737a78" stroke-width="1.5"/>
+            <rect x="120" y="106" width="74" height="351" rx="8" fill="url(#brushed)"/>
+            <path d="M124 114V450M190 114V450" stroke="#fff" opacity=".7"/><text x="157" y="136">cm</text>
+            <g id="rulerTicks"></g><use href="#screw" x="157" y="437"/>
+          </g>
+          <g class="reference-line"><path d="M195 164H390"/><text x="422" y="170">原长</text></g>
+          <g id="balanceLine" class="reference-line" hidden><path d="M195 0H390"/><text x="433" y="6">平衡线</text></g>
+          <g id="spring" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <defs><path id="turns"/></defs>
+            <path id="coilBack"/><use href="#turns" id="coilEdge"/><use href="#turns" id="coilFront"/>
+          </g>
+          <g id="basket" role="slider" tabindex="0" aria-label="挂篮伸长量，按上下键调节，按空格松手" aria-orientation="vertical">
+            <rect class="target-ring" x="-63" y="-7" width="126" height="112" rx="24"/>
+            <path d="M-5 0H-60" stroke="#9d3623" stroke-width="4"/><path d="M-82 0L-58 -9V9Z" fill="#D5694B" stroke="#913e23"/>
+            <path d="M0 0V8C0 24 21 18 13 8M6 16L-50 86H50Z" stroke="#59422c" stroke-width="4" fill="none"/>
+            <path d="M6 16L-50 86H50Z" stroke="#f7d478" stroke-width="1.9" fill="none"/>
+            <circle r="7" fill="url(#gilt)" stroke="#77542a"/>
+            <g id="load" transform="translate(0 84)" filter="url(#lift)"></g>
+            <rect x="-56" y="83" width="112" height="12" rx="5" fill="url(#tube)" stroke="#765022" stroke-width="1.5"/>
+            <rect x="-65" y="-10" width="130" height="118" rx="20" fill="transparent"/>
+          </g>
+          <g id="forces" hidden><path id="springArrow"/><path id="gravityArrow"/><circle r="5" fill="#68513c" stroke="white"/></g>
+        </svg>
+        <aside class="results" aria-label="实验读数">
+          <section class="meter glass">
+            <div class="reading"><h2>伸长量</h2><strong id="extensionValue">0.0 cm</strong></div>
+            <div id="forceReadings"><span>↑ 弹力 <b id="springValue"></b></span><span>↓ 重力 <b id="gravityValue"></b></span></div>
+            <div id="periodReading" hidden>跳一个来回 <b id="periodValue"></b></div>
+          </section>
+          <section class="glass" id="referenceCard">
+            <h2>先看 1 kg 的记录</h2>
+            <svg viewBox="0 0 300 174" role="img" aria-label="软弹簧空挂钩在零刻度，挂 1 千克停稳后伸长 8 厘米">
+              <rect x="33" y="8" width="178" height="12" rx="5" fill="url(#tube)"/>
+              <path d="M68 20V26Q28 28 68 32T68 39T68 46T68 53T68 60V70Q68 81 77 74" fill="none" stroke="#38779d" stroke-width="4"/>
+              <path d="M169 20V26Q122 32 169 41T169 56T169 71T169 86T169 101V114" fill="none" stroke="#38779d" stroke-width="4"/>
+              <path d="M30 66H227M135 110H227" fill="none" stroke="#996d43" stroke-dasharray="5 4" stroke-width="1.6"/>
+              <path d="M221 67V109M216 73L221 67 226 73M216 103L221 109 226 103" fill="none" stroke="#c45235" stroke-width="2.5"/>
+              <text x="255" y="94" fill="#ae432c">8 cm</text><text x="68" y="104" fill="#756044">空挂钩</text>
+              <use href="#brassMass" transform="translate(169 164) scale(.83)"/><text x="169" y="152" fill="#fff6ce" font-size="15">1 kg</text>
+            </svg>
+          </section>
+          <section class="glass" id="chartCard" hidden>
+            <h2>拉力与伸长量 <small id="stiffnessValue" hidden></small></h2>
+            <div class="legend"><span>软弹簧</span><span>硬弹簧</span></div>
+            <svg id="chart" viewBox="0 0 330 239" role="img" aria-label="拉力与伸长量折线图">
+              <g id="chartGrid"></g>
+              <path d="M41 27V198H313" stroke="#76644f" stroke-width="1.6" fill="none"/>
+              <text x="53" y="16">拉力 (N)</text><text x="256" y="236">伸长量 (cm)</text>
+              <g id="chartLines"></g><g id="chartPoints"></g>
+            </svg>
+          </section>
+          <p id="basketHint">上下拖挂篮，松手看弹跳</p>
+        </aside>
+      </div>
+    </main>
+    <footer>
+      <div class="dock glass">
+        <div id="massChoices" role="group" aria-label="神秘包裹的质量" hidden></div>
+        <button id="btnPlayPause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path id="playIcon" d="M4 2L16 9L4 16Z"/></svg><span id="playText">松手</span></button>
+        <button id="btnSlowMo" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M2 3H4V15H2ZM7 3L17 9L7 15Z"/></svg><span id="slowText">慢放</span></button>
+        <button id="btnReset"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 3V8H7M2 8A7 7 0 1 1 3.5 13"/></svg>重置</button>
+      </div>
+    </footer>
+  </div>
+  <svg id="dragGhost" width="94" height="96" viewBox="-47 -80 94 96" aria-hidden="true" hidden></svg>
+  <dialog id="parentDrawer" aria-labelledby="parentStepTitle">
+    <header><div><small>家长伴学参考</small><h2 id="parentStepTitle"></h2></div><button class="close" id="btnCloseParent" aria-label="关闭家长原理">×</button></header>
+    <div id="parentDrawerContent"></div>
+  </dialog>
+  <script src="./physics.js"></script>
+  <script src="../../shared/woodTexture.js"></script>
+  <script src="../../shared/audio.js"></script>
+  <script src="../../shared/playback.js"></script>
+  <script src="../../shared/lessonShell.js"></script>
+  <script src="../../shared/hints.js"></script>
+  <script src="./lesson.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if (location.protocol !== 'file:') {
+      Promise.resolve().then(() => navigator.serviceWorker?.register('../../sw.js')).catch(() => {});
+    }
+  </script>
+</body>
+</html>
